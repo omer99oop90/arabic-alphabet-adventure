@@ -9,6 +9,7 @@ import { useRoundFlow } from './useRoundFlow';
 interface HiddenCard {
   uid: string;
   letterId: string;
+  glyph: string;
   tilt: number;
   found: boolean;
 }
@@ -26,19 +27,24 @@ export const SearchGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
       props.profile,
       props.levelId * 67 + flow.roundIdx
     );
+    const targetGlyph = getDisplayGlyph(flow.currentTargetId, flow.currentPosition);
+    const validDistractors = distractors.filter(
+      (id) => getDisplayGlyph(id, flow.currentPosition) !== targetGlyph
+    );
     const list = [
       flow.currentTargetId,
       flow.currentTargetId,
       flow.currentTargetId,
-      ...distractors.slice(0, 9),
+      ...validDistractors.slice(0, 9),
     ];
     return shuffleNonAlphabetical(list, props.levelId * 91 + flow.roundIdx).map((letterId, idx) => ({
       uid: `${flow.roundIdx}-${idx}-${letterId}`,
       letterId,
-      tilt: ((idx % 5) - 2) * 5,
+      glyph: getDisplayGlyph(letterId, flow.currentPosition),
+      tilt: ((idx % 5) - 2) * 4,
       found: false,
     }));
-  }, [flow.currentTargetId, flow.roundIdx, props.distractorPool, props.levelId, props.profile]);
+  }, [flow.currentPosition, flow.currentTargetId, flow.roundIdx, props.distractorPool, props.levelId, props.profile]);
 
   useEffect(() => {
     setCards(generated);
@@ -94,7 +100,7 @@ export const SearchGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
                 aria-label={`بطاقة ${LETTER_BY_ID[card.letterId]?.nameAr ?? ''}`}
               >
                 <span className="arabic-glyph" style={{ color: LETTER_BY_ID[card.letterId]?.color }}>
-                  {getDisplayGlyph(card.letterId, flow.currentPosition)}
+                  {card.glyph}
                 </span>
               </button>
             );

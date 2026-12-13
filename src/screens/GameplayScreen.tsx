@@ -23,7 +23,10 @@ export const GameplayScreen: React.FC<GameplayScreenProps> = ({
   onFinishLevel,
   onOpenSettings,
 }) => {
-  const [results, setResults] = useState<RoundResult[]>([]);
+  const [progressPair, setProgressPair] = useState<{ done: number; total: number }>({
+    done: 0,
+    total: level.roundCount,
+  });
   const [mascotMood, setMascotMood] = useState<'happy' | 'cheering' | 'encouraging'>('happy');
   const [timeLeft, setTimeLeft] = useState<number | null>(level.gentleTimerSeconds ?? null);
   const startTimeRef = useRef(Date.now());
@@ -39,10 +42,10 @@ export const GameplayScreen: React.FC<GameplayScreenProps> = ({
     startTimeRef.current = Date.now();
     resultsRef.current = [];
     finishedRef.current = false;
-    setResults([]);
+    setProgressPair({ done: 0, total: targets.length });
     setTimeLeft(level.gentleTimerSeconds ?? null);
-    audioManager.playInstruction(level.audioInstructionKey, level.instructionAr);
-  }, [level.id]);
+    audioManager.playInstruction(level.audioInstructionKey);
+  }, [level.id, level.audioInstructionKey, level.gentleTimerSeconds, targets.length]);
 
   useEffect(() => {
     if (timeLeft === null || timeLeft <= 0) return;
@@ -54,9 +57,12 @@ export const GameplayScreen: React.FC<GameplayScreenProps> = ({
 
   const handleRoundRecorded = useCallback((res: RoundResult) => {
     resultsRef.current = [...resultsRef.current, res];
-    setResults(resultsRef.current);
     setMascotMood(res.correct ? 'cheering' : 'encouraging');
     window.setTimeout(() => setMascotMood('happy'), 900);
+  }, []);
+
+  const handleRoundProgress = useCallback((done: number, total: number) => {
+    setProgressPair({ done, total: Math.max(1, total) });
   }, []);
 
   const handleAllRoundsDone = useCallback(() => {
@@ -70,15 +76,19 @@ export const GameplayScreen: React.FC<GameplayScreenProps> = ({
     (letterId: string, wordId?: string) => {
       if (wordId) {
         audioManager.playWord(wordId);
+      } else if (level.id === 31) {
+        audioManager.playLetterSound(letterId);
       } else {
         audioManager.playLetterName(letterId);
       }
     },
-    []
+    [level.id]
   );
 
-  const correctCount = results.filter((r) => r.correct).length;
-  const progressPct = Math.min(100, Math.round((correctCount / Math.max(1, targets.length)) * 100));
+  const progressPct = Math.min(
+    100,
+    Math.round((progressPair.done / Math.max(1, progressPair.total)) * 100)
+  );
 
   return (
     <div className="screen gameplay-screen" data-testid="screen-play">
@@ -118,12 +128,13 @@ export const GameplayScreen: React.FC<GameplayScreenProps> = ({
           targets={targets}
           gentleHints={settings.gentleHints}
           onRoundRecorded={handleRoundRecorded}
+          onRoundProgress={handleRoundProgress}
           onAllRoundsDone={handleAllRoundsDone}
           onSpeakPrompt={handleSpeakPrompt}
         />
 
         <div className="mascot-corner">
-          <LabibFox mood={mascotMood} size={82} />
+          <LabibFox mood={mascotMood} size={76} />
           <div className="mascot-bubble">{level.instructionAr}</div>
         </div>
       </div>

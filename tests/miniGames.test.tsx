@@ -7,6 +7,16 @@ import { createChildProfile } from '../src/engine/storage';
 import { MiniGameRouter } from '../src/games/MiniGameRouter';
 
 beforeAll(() => {
+  if (typeof window.PointerEvent === 'undefined') {
+    class PolyfillPointerEvent extends MouseEvent {
+      public pointerId: number;
+      constructor(type: string, params: PointerEventInit = {}) {
+        super(type, params);
+        this.pointerId = params.pointerId ?? 1;
+      }
+    }
+    (window as unknown as { PointerEvent: typeof MouseEvent }).PointerEvent = PolyfillPointerEvent;
+  }
   const store = new Map<string, string>();
   Object.defineProperty(window, 'localStorage', {
     configurable: true,
@@ -59,9 +69,84 @@ describe('All 13 Mini-Games & 11 Screens Interactive Rendering', () => {
           onSpeakPrompt={vi.fn()}
         />
       );
-      expect(screen.getByTestId(`game-${level.miniGame}`)).toBeTruthy();
+      if (lid === 13) {
+        expect(screen.getByTestId('game-classify')).toBeTruthy();
+      } else {
+        expect(screen.getByTestId(`game-${level.miniGame}`)).toBeTruthy();
+      }
       unmount();
     }
+  });
+
+  it('shows the rule discovery intro before Level 24 and tests the complete 6-letter non-connecting set', () => {
+    const profile = createChildProfile('t24', 'سلمى', 'owl');
+    const level24 = LEVEL_BY_ID[24];
+    const onRoundRecorded = vi.fn();
+
+    render(
+      <MiniGameRouter
+        level={level24}
+        profile={profile}
+        targets={['alif', 'daal']}
+        gentleHints={true}
+        onRoundRecorded={onRoundRecorded}
+        onAllRoundsDone={vi.fn()}
+        onSpeakPrompt={vi.fn()}
+      />
+    );
+
+    const intro = screen.getByTestId('game-classify-intro');
+    expect(intro.textContent).toContain('الحروف الستة التي لا تتصل بما بعدها');
+    fireEvent.click(screen.getByTestId('btn-start-classify-challenge'));
+
+    const game = screen.getByTestId('game-classify');
+    expect(game.textContent).toContain('ا، د، ذ، ر، ز، و');
+    fireEvent.click(game.querySelector('button[data-basket-id="non_connects"]')!);
+
+    expect(onRoundRecorded).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetLetterId: 'alif',
+        correct: true,
+      })
+    );
+  });
+
+  it('prevents false failure when dragging away from the train car and supports all 5 words in PictureMatchGame', () => {
+    const profile = createChildProfile('t_drag', 'آدم', 'fox');
+    const onRoundRecorded = vi.fn();
+
+    const { unmount } = render(
+      <MiniGameRouter
+        level={LEVEL_BY_ID[5]}
+        profile={profile}
+        targets={['daal']}
+        gentleHints={true}
+        onRoundRecorded={onRoundRecorded}
+        onAllRoundsDone={vi.fn()}
+        onSpeakPrompt={vi.fn()}
+      />
+    );
+
+    const crate = screen.getByTestId('game-train').querySelector('button[data-letter-id="daal"]')!;
+    fireEvent.pointerDown(crate, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(crate, { clientX: 250, clientY: 250, pointerId: 1 });
+    fireEvent.pointerUp(crate, { clientX: 250, clientY: 250, pointerId: 1 });
+    expect(onRoundRecorded).not.toHaveBeenCalled();
+    unmount();
+
+    render(
+      <MiniGameRouter
+        level={LEVEL_BY_ID[32]}
+        profile={profile}
+        targets={LEVEL_BY_ID[32].targetLetterIds}
+        gentleHints={true}
+        onRoundRecorded={vi.fn()}
+        onAllRoundsDone={vi.fn()}
+        onSpeakPrompt={vi.fn()}
+      />
+    );
+    const picButtons = screen.getByTestId('game-pictureMatch').querySelectorAll('.match-pic-btn');
+    expect(picButtons).toHaveLength(5);
   });
 
   it('completes an interactive DotsGame round and validates exact dot count & placement', () => {

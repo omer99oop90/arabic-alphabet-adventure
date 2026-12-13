@@ -16,7 +16,7 @@ DIST_DIR = os.path.join(ROOT, "dist")
 ANDROID_DIR = os.path.join(ROOT, "android")
 BUILD_DIR = os.path.join(ANDROID_DIR, "build")
 OUT_DIR = os.path.join(ANDROID_DIR, "dist")
-OUT_APK = os.path.join(OUT_DIR, "arabic-alphabet-adventure-v1.0.0.apk")
+OUT_APK = os.path.join(OUT_DIR, "arabic-alphabet-adventure-v1.1.0.apk")
 
 ANDROID_JAR = os.environ.get(
     "ANDROID_JAR", "/data/data/com.termux/files/home/android-36/android.jar"

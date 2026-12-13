@@ -1,84 +1,90 @@
 import React, { useMemo, useState } from 'react';
-import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
-import type { ChildProfile, LetterPosition } from '../types/game';
-import { POSITION_LABELS_AR, PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
+import { LETTER_BY_ID, NON_CONNECTING_LETTERS_GROUP_AR, NON_CONNECTING_LETTER_IDS } from '../data/letters';
+import { audioManager } from '../engine/audioManager';
+import { buildValidatedClassifyQuestion } from '../engine/educationalRules';
+import type { ChildProfile } from '../types/game';
+import { PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
 import { useRoundFlow } from './useRoundFlow';
 
-interface BasketDef {
-  id: string;
-  labelAr: string;
-  sampleGlyph: string;
-  color: string;
-}
-
 export const ClassifyGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (props) => {
-  const flow = useRoundFlow(props);
+  const isNonConnectingLesson = props.levelId === 24;
+  const [introDone, setIntroDone] = useState<boolean>(!isNonConnectingLesson);
   const [shakeBasket, setShakeBasket] = useState<string | null>(null);
 
-  const isConnectorLevel = props.levelId === 24;
-  const isPositionLevel =
-    !isConnectorLevel &&
-    props.skillPillar === 'positional' &&
-    props.positionsToTest &&
-    props.positionsToTest.length >= 2;
+  const flow = useRoundFlow(props);
 
-  const { baskets, correctBasketId, cardGlyph } = useMemo(() => {
-    const targetDef = LETTER_BY_ID[flow.currentTargetId];
+  const question = useMemo(
+    () =>
+      buildValidatedClassifyQuestion({
+        levelId: props.levelId,
+        targetLetterId: flow.currentTargetId,
+        targetsPool: props.targets,
+        roundIdx: flow.roundIdx,
+        positionsToTest: props.positionsToTest,
+        skillPillar: props.skillPillar,
+      }),
+    [flow.currentTargetId, flow.roundIdx, props.levelId, props.positionsToTest, props.skillPillar, props.targets]
+  );
 
-    if (isConnectorLevel) {
-      return {
-        baskets: [
-          { id: 'connects', labelAr: 'يتصل بما بعده', sampleGlyph: 'بـ', color: '#0EA5E9' },
-          { id: 'non_connects', labelAr: 'رافس (لا يتصل بما بعده)', sampleGlyph: 'د / ر / و', color: '#F97316' },
-        ] as BasketDef[],
-        correctBasketId: targetDef?.connectsAfter ? 'connects' : 'non_connects',
-        cardGlyph: targetDef?.char ?? '',
-      };
-    }
+  if (!introDone && isNonConnectingLesson) {
+    return (
+      <div className="minigame-shell" data-testid="game-classify-intro">
+        <div className="rule-discovery-card">
+          <h3>اكتشف القاعدة: الحروف الستة التي لا تتصل بما بعدها</h3>
+          <p className="rule-explain-text">
+            في الكتابة العربية، هناك <strong>ستة حروف</strong> تتصل بالحرف الذي <strong>قبلها</strong>، لكنها
+            <strong> لا تتصل بالحرف الذي يأتي بعدها</strong>:
+          </p>
 
-    if (isPositionLevel && props.positionsToTest) {
-      const positions = props.positionsToTest;
-      const chosenPos: LetterPosition = positions[flow.roundIdx % positions.length];
-      return {
-        baskets: positions.map((pos, idx) => ({
-          id: pos,
-          labelAr: POSITION_LABELS_AR[pos],
-          sampleGlyph: targetDef?.forms[pos] ?? '',
-          color: ['#0EA5E9', '#10B981', '#8B5CF6', '#F59E0B'][idx % 4],
-        })) as BasketDef[],
-        correctBasketId: chosenPos,
-        cardGlyph: targetDef?.forms[chosenPos] ?? targetDef?.char ?? '',
-      };
-    }
+          <div className="six-letters-showcase" aria-label={`الحروف الستة: ${NON_CONNECTING_LETTERS_GROUP_AR}`}>
+            {NON_CONNECTING_LETTER_IDS.map((lid) => {
+              const def = LETTER_BY_ID[lid];
+              return (
+                <button
+                  key={lid}
+                  type="button"
+                  className="explore-letter-pill"
+                  onClick={() => audioManager.playLetterName(lid)}
+                >
+                  <span className="arabic-glyph" style={{ color: def?.color }}>{def?.char}</span>
+                  <small>{def?.nameAr}</small>
+                </button>
+              );
+            })}
+          </div>
 
-    // Default: classify into matching letter/family baskets
-    const pool = Array.from(new Set(props.targets));
-    const others = shuffleNonAlphabetical(
-      pool.filter((id) => id !== flow.currentTargetId),
-      props.levelId * 19 + flow.roundIdx
-    ).slice(0, 2);
+          <div className="rule-example-box">
+            <div className="example-word arabic-glyph">بَاب</div>
+            <p>
+              انظر إلى حرف الألف في كلمة (<strong>بَاب</strong>): اتصل بحرف الباء الذي <strong>قبله</strong>، ولم يتصل بحرف الباء الذي <strong>بعده</strong>!
+            </p>
+          </div>
 
-    const basketLetters = shuffleNonAlphabetical(
-      [flow.currentTargetId, ...others],
-      props.levelId * 43 + flow.roundIdx
+          <button
+            type="button"
+            className="btn-primary btn-lg"
+            onClick={() => {
+              audioManager.playSfx('click');
+              setIntroDone(true);
+            }}
+            data-testid="btn-start-classify-challenge"
+          >
+            فهمت القاعدة! هيا نبدأ التحدي
+          </button>
+        </div>
+      </div>
     );
-
-    return {
-      baskets: basketLetters.map((id, idx) => ({
-        id,
-        labelAr: LETTER_BY_ID[id]?.nameAr ?? id,
-        sampleGlyph: LETTER_BY_ID[id]?.char ?? '',
-        color: ['#10B981', '#0EA5E9', '#F59E0B'][idx % 3],
-      })) as BasketDef[],
-      correctBasketId: flow.currentTargetId,
-      cardGlyph: targetDef?.char ?? '',
-    };
-  }, [flow.currentTargetId, flow.roundIdx, isConnectorLevel, isPositionLevel, props.levelId, props.positionsToTest, props.targets]);
+  }
 
   const handleChooseBasket = (basketId: string) => {
+    const isCorrect = basketId === question.correctBasketId;
+    const chosenIdForTelemetry =
+      question.mode === 'letterFamily' ? basketId : flow.currentTargetId;
+
     const ok = flow.submitAnswer(
-      isConnectorLevel || isPositionLevel ? flow.currentTargetId : basketId,
-      basketId === correctBasketId
+      chosenIdForTelemetry,
+      isCorrect,
+      isCorrect ? undefined : question.explanationAr
     );
     if (!ok) {
       setShakeBasket(basketId);
@@ -89,14 +95,8 @@ export const ClassifyGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
   return (
     <div className="minigame-shell" data-testid="game-classify">
       <PromptBanner
-        promptTextAr={
-          isConnectorLevel
-            ? `هل حرف (${LETTER_BY_ID[flow.currentTargetId]?.nameAr ?? ''}) يتصل بما بعده أم رافس؟`
-            : isPositionLevel
-              ? `ما موضع شكل الحرف (${cardGlyph}) في الكلمة؟`
-              : `ضع الحرف (${LETTER_BY_ID[flow.currentTargetId]?.nameAr ?? ''}) في سلته الصحيحة!`
-        }
-        targetGlyph={cardGlyph}
+        promptTextAr={question.promptAr}
+        targetGlyph={question.cardGlyph}
         showGlyph={true}
         onReplayAudio={flow.replayPrompt}
         hintTextAr={flow.hintText}
@@ -107,14 +107,14 @@ export const ClassifyGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
 
         <div className="classify-active-card">
           <span className="arabic-glyph" style={{ color: LETTER_BY_ID[flow.currentTargetId]?.color }}>
-            {cardGlyph}
+            {question.cardGlyph}
           </span>
           <span className="classify-sub">{LETTER_BY_ID[flow.currentTargetId]?.nameAr}</span>
         </div>
 
         <div className="baskets-row">
-          {baskets.map((b) => {
-            const highlighted = flow.showStrongHint && b.id === correctBasketId;
+          {question.baskets.map((b) => {
+            const highlighted = flow.showStrongHint && b.id === question.correctBasketId;
             return (
               <button
                 key={b.id}

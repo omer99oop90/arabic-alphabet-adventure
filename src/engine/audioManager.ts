@@ -1,5 +1,5 @@
-import { LETTER_BY_ID } from '../data/letters';
-import { WORD_BY_ID } from '../data/words';
+import { ALL_LETTER_IDS, LETTER_BY_ID } from '../data/letters';
+import { WORDS, WORD_BY_ID } from '../data/words';
 import type { AudioSettings } from '../types/game';
 import { DEFAULT_AUDIO_SETTINGS } from './storage';
 
@@ -15,6 +15,15 @@ export type SfxName =
   | 'whistle'
   | 'fanfare';
 
+export type FeedbackKey =
+  | 'great'
+  | 'excellent'
+  | 'hero'
+  | 'try_again'
+  | 'hint'
+  | 'welcome'
+  | 'graduation';
+
 class AudioManager {
   private settings: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS };
   private ctx: AudioContext | null = null;
@@ -22,6 +31,8 @@ class AudioManager {
   private audioCache = new Map<string, HTMLAudioElement>();
   private musicTimer: number | null = null;
   private musicStep = 0;
+  private playbackSeq = 0;
+  private lastPlayedUrl: string | null = null;
 
   public setSettings(next: AudioSettings): void {
     const prevMusic = this.settings.musicEnabled;
@@ -41,10 +52,16 @@ class AudioManager {
     return this.settings;
   }
 
+  public getLastPlayedUrl(): string | null {
+    return this.lastPlayedUrl;
+  }
+
   private ensureCtx(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
@@ -62,23 +79,19 @@ class AudioManager {
   }
 
   public stopVoice(): void {
+    this.playbackSeq += 1;
     if (this.currentVoice) {
       this.currentVoice.pause();
       this.currentVoice.currentTime = 0;
       this.currentVoice = null;
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore
-      }
-    }
   }
 
-  private playUrl(url: string, fallbackTextAr?: string): void {
+  private playUrl(url: string): void {
     if (!this.settings.voiceEnabled) return;
     this.stopVoice();
+    const seq = this.playbackSeq;
+    this.lastPlayedUrl = url;
 
     try {
       let audio = this.audioCache.get(url);
@@ -87,70 +100,61 @@ class AudioManager {
         audio.preload = 'auto';
         this.audioCache.set(url, audio);
       }
+      if (seq !== this.playbackSeq) return;
       audio.currentTime = 0;
       audio.volume = Math.max(0, Math.min(1, this.settings.voiceVolume));
-      audio.playbackRate = this.settings.speechRate;
+      audio.playbackRate = Math.max(0.75, Math.min(1.25, this.settings.speechRate));
       this.currentVoice = audio;
 
       const p = audio.play();
       if (p && typeof p.catch === 'function') {
         p.catch(() => {
-          if (fallbackTextAr) this.speakFallback(fallbackTextAr);
+          // Audio playback blocked before user gesture or unavailable in headless test
         });
       }
     } catch {
-      if (fallbackTextAr) this.speakFallback(fallbackTextAr);
+      // Ignore in non-DOM test environments
     }
   }
 
-  private speakFallback(textAr: string): void {
-    if (!this.settings.voiceEnabled) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      const utter = new SpeechSynthesisUtterance(textAr);
-      utter.lang = 'ar-SA';
-      utter.rate = this.settings.speechRate;
-      utter.volume = this.settings.voiceVolume;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Ignore in headless/unsupported browsers
-    }
-  }
-
+  /**
+   * Plays the full Arabic letter name (e.g. "بَاء", "سِين").
+   */
   public playLetterName(letterId: string): void {
-    const def = LETTER_BY_ID[letterId];
-    this.playUrl(`/audio/letters/${letterId}.mp3`, def?.nameAr);
+    if (!LETTER_BY_ID[letterId]) return;
+    this.playUrl(`/audio/letters/${letterId}.mp3`);
   }
 
+  /**
+   * Plays the isolated consonant sound with short fatha (e.g. "بَ", "سَ").
+   */
+  public playLetterSound(letterId: string): void {
+    if (!LETTER_BY_ID[letterId]) return;
+    this.playUrl(`/audio/phonetics/${letterId}.mp3`);
+  }
+
+  /**
+   * Backward-compatible alias for playLetterSound.
+   */
   public playLetterPhonetic(letterId: string): void {
-    const def = LETTER_BY_ID[letterId];
-    this.playUrl(`/audio/phonetics/${letterId}.mp3`, def?.phoneticAr ?? def?.nameAr);
+    this.playLetterSound(letterId);
   }
 
   public playWord(wordId: string): void {
-    const def = WORD_BY_ID[wordId];
-    this.playUrl(`/audio/words/${wordId}.mp3`, def?.wordAr);
+    if (!WORD_BY_ID[wordId]) return;
+    this.playUrl(`/audio/words/${wordId}.mp3`);
   }
 
-  public playInstruction(key: string, fallbackAr?: string): void {
-    this.playUrl(`/audio/instructions/${key}.mp3`, fallbackAr);
+  public playInstruction(key: string): void {
+    this.playUrl(`/audio/instructions/${key}.mp3`);
   }
 
-  public playFeedback(key: 'great' | 'excellent' | 'hero' | 'try_again' | 'hint' | 'welcome' | 'graduation'): void {
-    const map: Record<string, string> = {
-      great: 'أحسنت!',
-      excellent: 'ممتاز يا بطل!',
-      hero: 'رائع جداً!',
-      try_again: 'قريب جداً! حاول مرة أخرى',
-      hint: 'تلميح لطيف: انظر جيداً إلى النقاط والشكل',
-      welcome: 'أهلاً بك في مغامرة الحروف العربية!',
-      graduation: 'مبارك التخرج يا بطل الحروف!',
-    };
-    this.playUrl(`/audio/feedback/${key}.mp3`, map[key]);
+  public playFeedback(key: FeedbackKey): void {
+    this.playUrl(`/audio/feedback/${key}.mp3`);
   }
 
   public playRandomPraise(): void {
-    const keys: ('great' | 'excellent' | 'hero')[] = ['great', 'excellent', 'hero'];
+    const keys: FeedbackKey[] = ['great', 'excellent', 'hero'];
     const pick = keys[Math.floor(Math.random() * keys.length)];
     this.playFeedback(pick);
   }
@@ -160,7 +164,7 @@ class AudioManager {
     const ctx = this.ensureCtx();
     if (!ctx) return;
 
-    const vol = Math.max(0.02, Math.min(1, this.settings.sfxVolume)) * 0.25;
+    const vol = Math.max(0.02, Math.min(1, this.settings.sfxVolume)) * 0.24;
     const now = ctx.currentTime;
 
     const tone = (
@@ -232,7 +236,6 @@ class AudioManager {
     if (!this.settings.musicEnabled || this.musicTimer !== null || typeof window === 'undefined') {
       return;
     }
-    // Gentle cheerful C-major pentatonic marimba/music-box loop
     const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 440.0, 523.25];
     this.musicTimer = window.setInterval(() => {
       if (!this.settings.musicEnabled || this.settings.musicVolume <= 0.01) return;
@@ -246,7 +249,7 @@ class AudioManager {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
-      const maxGain = Math.max(0.005, this.settings.musicVolume * 0.055);
+      const maxGain = Math.max(0.005, this.settings.musicVolume * 0.05);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.linearRampToValueAtTime(maxGain, now + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
@@ -262,6 +265,17 @@ class AudioManager {
       window.clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
+  }
+
+  public getExpectedAudioUrls(): string[] {
+    const urls: string[] = [];
+    for (const id of ALL_LETTER_IDS) {
+      urls.push(`/audio/letters/${id}.mp3`, `/audio/phonetics/${id}.mp3`);
+    }
+    for (const w of WORDS) {
+      urls.push(`/audio/words/${w.id}.mp3`);
+    }
+    return urls;
   }
 }
 

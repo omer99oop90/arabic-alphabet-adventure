@@ -1,6 +1,6 @@
 {
   "name": "arabic-alphabet-adventure",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Arabic Alphabet Adventure (لعبة مغامرة الحروف العربية) — Interactive educational game for mastering Arabic letters out of alphabetical order",

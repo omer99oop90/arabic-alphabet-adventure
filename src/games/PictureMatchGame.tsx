@@ -11,6 +11,7 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
   wordIds,
   skillPillar,
   onRoundRecorded,
+  onRoundProgress,
   onAllRoundsDone,
   onSpeakPrompt,
 }) => {
@@ -18,11 +19,10 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
     const resolved = (wordIds ?? [])
       .map((id) => WORD_BY_ID[id])
       .filter((w): w is NonNullable<typeof w> => Boolean(w));
-    if (resolved.length > 0) return resolved.slice(0, 4);
+    if (resolved.length > 0) return resolved;
     return targets
       .map((lid) => WORD_BY_ID[LETTER_BY_ID[lid]?.sampleWordId ?? ''])
-      .filter((w): w is NonNullable<typeof w> => Boolean(w))
-      .slice(0, 4);
+      .filter((w): w is NonNullable<typeof w> => Boolean(w));
   }, [targets, wordIds]);
 
   const shuffledLetters = useMemo(
@@ -37,12 +37,15 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
   const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [shakeWordId, setShakeWordId] = useState<string | null>(null);
+  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const startRef = useRef(Date.now());
 
   useEffect(() => {
     setSelectedLetter(null);
     setMatchedIds([]);
+    setFeedbackMsg(null);
     startRef.current = Date.now();
+    onRoundProgress?.(0, activeWords.length);
     if (activeWords[0]) onSpeakPrompt(activeWords[0].letters[0], activeWords[0].id);
   }, [levelId]);
 
@@ -51,7 +54,11 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
     if (!word) return;
     audioManager.playWord(word.id);
 
-    if (!selectedLetter) return;
+    if (!selectedLetter) {
+      setFeedbackMsg(`هذه صورة (${word.wordAr}) وتبدأ بحرف (${LETTER_BY_ID[word.letters[0]]?.nameAr ?? ''}) — اختر الحرف أولاً ثم الصورة!`);
+      return;
+    }
+
     const expectedLetter = word.letters[0];
     const elapsed = Date.now() - startRef.current;
 
@@ -60,6 +67,9 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
       const nextMatched = [...matchedIds, word.id];
       setMatchedIds(nextMatched);
       setSelectedLetter(null);
+      setFeedbackMsg(`أحسنت! كلمة (${word.wordAr}) تبدأ بحرف (${LETTER_BY_ID[expectedLetter]?.nameAr ?? ''}).`);
+      onRoundProgress?.(nextMatched.length, activeWords.length);
+
       onRoundRecorded({
         targetLetterId: expectedLetter,
         chosenLetterId: selectedLetter,
@@ -77,6 +87,9 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
     } else {
       audioManager.playSfx('gentle_oops');
       setShakeWordId(word.id);
+      setFeedbackMsg(
+        `كلمة (${word.wordAr}) تبدأ بحرف (${LETTER_BY_ID[expectedLetter]?.nameAr ?? ''}) وليس (${LETTER_BY_ID[selectedLetter]?.nameAr ?? ''}).`
+      );
       onRoundRecorded({
         targetLetterId: expectedLetter,
         chosenLetterId: selectedLetter,
@@ -98,6 +111,7 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
           if (selectedLetter) audioManager.playLetterName(selectedLetter);
           else if (activeWords[0]) audioManager.playWord(activeWords[0].id);
         }}
+        hintTextAr={feedbackMsg}
       />
 
       <div className="play-arena arena-picture-match">
@@ -121,6 +135,7 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
                     audioManager.playSfx('click');
                     audioManager.playLetterName(lid);
                     setSelectedLetter(lid);
+                    setFeedbackMsg(`اخترت حرف (${def?.nameAr ?? ''}) — الآن اختر الصورة التي تبدأ به!`);
                   }}
                 >
                   <span className="arabic-glyph" style={{ color: def?.color }}>
@@ -143,7 +158,7 @@ export const PictureMatchGame: React.FC<MiniGameProps> = ({
                   className={`match-pic-btn ${isMatched ? 'matched' : ''} ${shakeWordId === w.id ? 'shake' : ''}`}
                   onClick={() => handleSelectPicture(w.id)}
                 >
-                  <WordIllustration id={w.illustrationId} size={64} />
+                  <WordIllustration id={w.illustrationId} size={62} />
                   <span className="match-word-label">{w.wordAr}</span>
                 </button>
               );

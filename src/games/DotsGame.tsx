@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LETTER_BY_ID } from '../data/letters';
 import { audioManager } from '../engine/audioManager';
+import { buildValidatedDotsQuestion } from '../engine/educationalRules';
 import type { DotPlacement } from '../types/game';
 import { PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
 import { useRoundFlow } from './useRoundFlow';
@@ -8,6 +9,11 @@ import { useRoundFlow } from './useRoundFlow';
 export const DotsGame: React.FC<MiniGameProps> = (props) => {
   const flow = useRoundFlow(props);
   const targetDef = LETTER_BY_ID[flow.currentTargetId];
+
+  const question = useMemo(
+    () => buildValidatedDotsQuestion(flow.currentTargetId),
+    [flow.currentTargetId]
+  );
 
   const [placedAbove, setPlacedAbove] = useState(0);
   const [placedInside, setPlacedInside] = useState(0);
@@ -34,20 +40,27 @@ export const DotsGame: React.FC<MiniGameProps> = (props) => {
   };
 
   const checkSolution = () => {
-    if (!targetDef) return;
-    const expectedAbove = targetDef.dotPlacement === 'above' ? targetDef.dotsCount : 0;
-    const expectedInside = targetDef.dotPlacement === 'inside' ? targetDef.dotsCount : 0;
-    const expectedBelow = targetDef.dotPlacement === 'below' ? targetDef.dotsCount : 0;
-
     const ok =
-      placedAbove === expectedAbove &&
-      placedInside === expectedInside &&
-      placedBelow === expectedBelow;
+      placedAbove === question.expectedAbove &&
+      placedInside === question.expectedInside &&
+      placedBelow === question.expectedBelow;
 
     if (ok) {
       flow.submitAnswer(flow.currentTargetId, true);
     } else {
-      flow.submitAnswer('wrong_dots', false);
+      flow.submitAnswer(flow.currentTargetId, false, question.explanationAr);
+    }
+  };
+
+  const checkNoDots = () => {
+    const ok =
+      question.expectedAbove === 0 &&
+      question.expectedInside === 0 &&
+      question.expectedBelow === 0;
+    if (ok) {
+      flow.submitAnswer(flow.currentTargetId, true);
+    } else {
+      flow.submitAnswer(flow.currentTargetId, false, question.explanationAr);
     }
   };
 
@@ -62,7 +75,7 @@ export const DotsGame: React.FC<MiniGameProps> = (props) => {
   return (
     <div className="minigame-shell" data-testid="game-dots">
       <PromptBanner
-        promptTextAr={`اضغط على الأماكن الصحيحة لوضع نقاط حرف: ${targetDef?.nameAr ?? ''}`}
+        promptTextAr={question.promptAr}
         showGlyph={false}
         onReplayAudio={flow.replayPrompt}
         hintTextAr={flow.hintText}
@@ -74,7 +87,7 @@ export const DotsGame: React.FC<MiniGameProps> = (props) => {
         <div className="dots-workshop">
           <button
             type="button"
-            className={`dot-zone zone-above ${placedAbove > 0 ? 'has-dots' : ''}`}
+            className={`dot-zone zone-above ${placedAbove > 0 ? 'has-dots' : ''} ${flow.showStrongHint && question.expectedAbove > 0 ? 'hint-glow' : ''}`}
             onClick={() => placeDot('above')}
             data-testid="dot-zone-above"
           >
@@ -83,10 +96,12 @@ export const DotsGame: React.FC<MiniGameProps> = (props) => {
           </button>
 
           <div className="skeleton-stage">
-            <span className="arabic-glyph skeleton-glyph">{targetDef?.dotlessSkeleton}</span>
+            <span className="arabic-glyph skeleton-glyph">
+              {flow.celebrating ? targetDef?.char : question.skeletonGlyph}
+            </span>
             <button
               type="button"
-              className={`dot-zone zone-inside ${placedInside > 0 ? 'has-dots' : ''}`}
+              className={`dot-zone zone-inside ${placedInside > 0 ? 'has-dots' : ''} ${flow.showStrongHint && question.expectedInside > 0 ? 'hint-glow' : ''}`}
               onClick={() => placeDot('inside')}
               data-testid="dot-zone-inside"
             >
@@ -97,7 +112,7 @@ export const DotsGame: React.FC<MiniGameProps> = (props) => {
 
           <button
             type="button"
-            className={`dot-zone zone-below ${placedBelow > 0 ? 'has-dots' : ''}`}
+            className={`dot-zone zone-below ${placedBelow > 0 ? 'has-dots' : ''} ${flow.showStrongHint && question.expectedBelow > 0 ? 'hint-glow' : ''}`}
             onClick={() => placeDot('below')}
             data-testid="dot-zone-below"
           >
@@ -109,6 +124,14 @@ export const DotsGame: React.FC<MiniGameProps> = (props) => {
         <div className="dots-actions">
           <button type="button" className="btn-secondary" onClick={resetDots}>
             مسح النقاط
+          </button>
+          <button
+            type="button"
+            className="btn-chip"
+            onClick={checkNoDots}
+            data-testid="no-dots-btn"
+          >
+            بلا نقاط (٠)
           </button>
           <button
             type="button"

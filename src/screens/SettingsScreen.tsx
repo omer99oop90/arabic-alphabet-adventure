@@ -67,9 +67,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
           <div className="rate-pills">
             {[
-              { val: 0.8, label: 'بطيء' },
-              { val: 0.9, label: 'هادئ' },
-              { val: 1.0, label: 'عادي' },
+              { val: 0.85, label: 'بطيء' },
+              { val: 1.0, label: 'طبيعي' },
+              { val: 1.1, label: 'سريع' },
             ].map((opt) => (
               <button
                 key={opt.val}

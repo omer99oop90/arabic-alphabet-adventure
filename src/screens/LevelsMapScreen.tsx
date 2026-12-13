@@ -69,36 +69,47 @@ export const LevelsMapScreen: React.FC<LevelsMapProps> = ({
         })}
       </div>
 
-      <div className="levels-grid">
-        {worldLevels.map((lvl) => {
+      <div className="levels-winding-path">
+        {worldLevels.map((lvl, idx) => {
           const prog = profile.levels[lvl.id];
           const unlocked = prog?.unlocked ?? lvl.id === 1;
           const stars = prog?.stars ?? 0;
+          const offsetPattern = ['stone-center', 'stone-right', 'stone-center', 'stone-left'];
+          const posClass = offsetPattern[idx % offsetPattern.length];
 
           return (
-            <button
-              key={lvl.id}
-              type="button"
-              disabled={!unlocked}
-              data-testid={`level-node-${lvl.id}`}
-              className={`level-node ${unlocked ? 'unlocked' : 'locked'} ${lvl.isBoss ? 'boss' : ''} ${lvl.isFinale ? 'finale' : ''}`}
-              style={unlocked ? { borderColor: world.themeColor } : undefined}
-              onClick={() => onStartLevel(lvl.id)}
-            >
-              <div className="level-node-num" style={{ backgroundColor: unlocked ? world.themeColor : '#94A3B8' }}>
-                {lvl.id}
-              </div>
-              <div className="level-node-body">
-                <strong>{lvl.titleAr}</strong>
-                <span className="level-game-type">{MINIGAME_LABELS[lvl.miniGame]}</span>
-                <p className="level-goal-text">{lvl.goalAr}</p>
-              </div>
-              <div className="level-node-stars">
-                {[1, 2, 3].map((s) => (
-                  <StarIcon key={s} filled={stars >= s} size={22} />
-                ))}
-              </div>
-            </button>
+            <div key={lvl.id} className={`stepping-row ${posClass}`}>
+              {idx > 0 && <div className="stepping-dot-trail" aria-hidden="true" />}
+
+              <button
+                type="button"
+                disabled={!unlocked}
+                data-testid={`level-node-${lvl.id}`}
+                className={`stepping-stone ${unlocked ? 'unlocked' : 'locked'} ${lvl.isBoss ? 'boss' : ''} ${lvl.isFinale ? 'finale' : ''}`}
+                style={unlocked ? { borderColor: world.themeColor } : undefined}
+                onClick={() => onStartLevel(lvl.id)}
+              >
+                <div
+                  className="stone-circle"
+                  style={{ backgroundColor: unlocked ? world.themeColor : '#94A3B8' }}
+                >
+                  <span>{lvl.id}</span>
+                </div>
+
+                <div className="stone-info">
+                  <div className="stone-title-row">
+                    <strong>{lvl.titleAr}</strong>
+                    <span className="level-game-type">{MINIGAME_LABELS[lvl.miniGame]}</span>
+                  </div>
+                  <p className="level-goal-text">{lvl.goalAr}</p>
+                  <div className="level-node-stars">
+                    {[1, 2, 3].map((s) => (
+                      <StarIcon key={s} filled={stars >= s} size={20} />
+                    ))}
+                  </div>
+                </div>
+              </button>
+            </div>
           );
         })}
       </div>

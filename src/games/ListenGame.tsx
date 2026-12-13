@@ -1,35 +1,51 @@
 import React, { useMemo, useState } from 'react';
-import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
-import { pickSmartDistractors } from '../engine/adaptiveEngine';
+import { LETTER_BY_ID } from '../data/letters';
+import { audioManager } from '../engine/audioManager';
+import { buildValidatedChoiceQuestion } from '../engine/educationalRules';
 import type { ChildProfile } from '../types/game';
-import { getDisplayGlyph, POSITION_LABELS_AR, PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
+import { POSITION_LABELS_AR, PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
 import { useRoundFlow } from './useRoundFlow';
 
 export const ListenGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (props) => {
+  const isPhoneticRound = props.levelId === 31;
   const flow = useRoundFlow(props);
   const [shakeId, setShakeId] = useState<string | null>(null);
 
-  const options = useMemo(() => {
-    const distractors = pickSmartDistractors(
-      flow.currentTargetId,
-      props.distractorPool,
-      5,
-      props.profile,
-      props.levelId * 41 + flow.roundIdx
-    );
-    return shuffleNonAlphabetical([flow.currentTargetId, ...distractors], props.levelId * 71 + flow.roundIdx);
-  }, [flow.currentTargetId, flow.roundIdx, props.distractorPool, props.levelId, props.profile]);
+  const posHint = isPhoneticRound
+    ? 'استمع إلى صوت الحرف (بالفتحة) ثم اختر الحرف الصحيح!'
+    : flow.currentPosition
+      ? `استمع ثم اختر شكل الحرف (${POSITION_LABELS_AR[flow.currentPosition]})`
+      : 'استمع جيداً لاسم الحرف ثم اختر الصدفة الصحيحة!';
 
-  const posHint = flow.currentPosition
-    ? `اختر شكل الحرف (${POSITION_LABELS_AR[flow.currentPosition]}) عند سماعه`
-    : 'استمع جيداً لصوت الحرف ثم اختر الصدفة الصحيحة!';
+  const question = useMemo(
+    () =>
+      buildValidatedChoiceQuestion({
+        targetLetterId: flow.currentTargetId,
+        distractorPool: props.distractorPool,
+        distractorCount: 5,
+        profile: props.profile,
+        seed: props.levelId * 41 + flow.roundIdx,
+        position: flow.currentPosition,
+        promptAr: posHint,
+        audioType: isPhoneticRound ? 'letterSound' : 'letterName',
+      }),
+    [flow.currentPosition, flow.currentTargetId, flow.roundIdx, isPhoneticRound, posHint, props.distractorPool, props.levelId, props.profile]
+  );
+
+  const playExactAudio = () => {
+    if (isPhoneticRound) {
+      audioManager.playLetterSound(question.targetLetterId);
+    } else {
+      audioManager.playLetterName(question.targetLetterId);
+    }
+  };
 
   return (
     <div className="minigame-shell" data-testid="game-listen">
       <PromptBanner
-        promptTextAr={posHint}
+        promptTextAr={question.promptAr}
         showGlyph={false}
-        onReplayAudio={flow.replayPrompt}
+        onReplayAudio={playExactAudio}
         hintTextAr={flow.hintText}
       />
 
@@ -39,40 +55,39 @@ export const ListenGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
           <button
             type="button"
             className="speaker-orb"
-            onClick={flow.replayPrompt}
+            onClick={playExactAudio}
             aria-label="تشغيل صوت الحرف"
           >
-            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
               <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
             </svg>
-            <span>اضغط للسماع</span>
+            <span>{isPhoneticRound ? 'اسمع صوت الحرف' : 'اسمع اسم الحرف'}</span>
           </button>
         </div>
 
         <div className="shells-grid">
-          {options.map((id) => {
-            const def = LETTER_BY_ID[id];
-            const glyph = getDisplayGlyph(id, flow.currentPosition);
-            const highlighted = flow.showStrongHint && id === flow.currentTargetId;
+          {question.options.map((opt) => {
+            const def = LETTER_BY_ID[opt.letterId];
+            const highlighted = flow.showStrongHint && opt.isCorrect;
             return (
               <button
-                key={id}
+                key={opt.optionId}
                 type="button"
-                data-letter-id={id}
-                className={`shell-card ${shakeId === id ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
+                data-letter-id={opt.letterId}
+                className={`shell-card ${shakeId === opt.optionId ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
                 onClick={() => {
-                  const ok = flow.submitAnswer(id);
+                  const ok = flow.submitAnswer(opt.letterId, opt.isCorrect);
                   if (!ok) {
-                    setShakeId(id);
+                    setShakeId(opt.optionId);
                     window.setTimeout(() => setShakeId(null), 450);
                   }
                 }}
-                aria-label={`صدفة حرف ${def?.nameAr ?? id}`}
+                aria-label={`صدفة حرف ${def?.nameAr ?? opt.letterId}`}
               >
                 <span className="arabic-glyph" style={{ color: def?.color }}>
-                  {glyph}
+                  {opt.glyph}
                 </span>
               </button>
             );

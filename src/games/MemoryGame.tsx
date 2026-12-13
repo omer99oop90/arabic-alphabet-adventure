@@ -21,11 +21,12 @@ export const MemoryGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
   skillPillar,
   positionsToTest,
   onRoundRecorded,
+  onRoundProgress,
   onAllRoundsDone,
   onSpeakPrompt,
 }) => {
   const uniqueTargets = useMemo(
-    () => Array.from(new Set(targets)).slice(0, 4),
+    () => Array.from(new Set(targets)).filter((id) => Boolean(LETTER_BY_ID[id])).slice(0, 4),
     [targets]
   );
 
@@ -89,13 +90,14 @@ export const MemoryGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
     setBusy(false);
     setCelebrating(false);
     startRef.current = Date.now();
+    onRoundProgress?.(0, uniqueTargets.length);
     if (uniqueTargets[0]) onSpeakPrompt(uniqueTargets[0]);
-  }, [initialCards]);
+  }, [initialCards, uniqueTargets.length]);
 
   const matchedPairs = cards.filter((c) => c.matched).length / 2;
 
   const handleFlip = (card: MemoryCard) => {
-    if (busy || card.flipped || card.matched) return;
+    if (busy || card.flipped || card.matched || selected.includes(card.uid)) return;
     audioManager.playSfx('flip');
     audioManager.playLetterName(card.letterId);
 
@@ -119,6 +121,9 @@ export const MemoryGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
         setCards(updated);
         setSelected([]);
         setBusy(false);
+
+        const donePairs = updated.filter((c) => c.matched).length / 2;
+        onRoundProgress?.(donePairs, uniqueTargets.length);
 
         onRoundRecorded({
           targetLetterId: first.letterId,

@@ -1,41 +1,63 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { WordIllustration } from '../art/WordIllustrations';
-import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
+import { LETTER_BY_ID } from '../data/letters';
 import { WORD_BY_ID } from '../data/words';
-import { pickSmartDistractors } from '../engine/adaptiveEngine';
 import { audioManager } from '../engine/audioManager';
+import { buildValidatedChoiceQuestion } from '../engine/educationalRules';
 import type { ChildProfile } from '../types/game';
-import { getDisplayGlyph, POSITION_LABELS_AR, PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
+import { POSITION_LABELS_AR, PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
 import { useRoundFlow } from './useRoundFlow';
 
 export const TrainGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (props) => {
-  const getWord = (idx: number) =>
-    props.wordIds && props.wordIds.length > 0 ? props.wordIds[idx % props.wordIds.length] : undefined;
+  const flow = useRoundFlow(props, (idx, defaultTarget) => {
+    if (props.wordIds && props.wordIds.length > 0) {
+      const wid = props.wordIds[idx % props.wordIds.length];
+      const word = WORD_BY_ID[wid];
+      if (word) {
+        const missingIndex = Math.min(word.letters.length - 1, idx % word.letters.length);
+        return {
+          targetLetterId: word.letters[missingIndex],
+          wordId: wid,
+        };
+      }
+    }
+    return { targetLetterId: defaultTarget };
+  });
 
-  const flow = useRoundFlow(props, getWord);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [dropWarning, setDropWarning] = useState<string | null>(null);
   const [shakeId, setShakeId] = useState<string | null>(null);
+  const startPtrRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dropZoneRef = useRef<HTMLDivElement | null>(null);
 
   const wordDef = flow.currentWordId ? WORD_BY_ID[flow.currentWordId] : null;
   const missingIndex = wordDef ? Math.min(wordDef.letters.length - 1, flow.roundIdx % wordDef.letters.length) : 0;
-  const targetLetterId = wordDef ? wordDef.letters[missingIndex] : flow.currentTargetId;
+  const targetDef = LETTER_BY_ID[flow.currentTargetId];
+  const posText = flow.currentPosition ? ` (${POSITION_LABELS_AR[flow.currentPosition]})` : '';
 
-  const crates = useMemo(() => {
-    const distractors = pickSmartDistractors(
-      targetLetterId,
-      props.distractorPool,
-      4,
-      props.profile,
-      props.levelId * 73 + flow.roundIdx
-    );
-    return shuffleNonAlphabetical([targetLetterId, ...distractors], props.levelId * 29 + flow.roundIdx);
-  }, [flow.roundIdx, props.distractorPool, props.levelId, props.profile, targetLetterId]);
+  const question = useMemo(
+    () =>
+      buildValidatedChoiceQuestion({
+        targetLetterId: flow.currentTargetId,
+        distractorPool: props.distractorPool,
+        distractorCount: 4,
+        profile: props.profile,
+        seed: props.levelId * 73 + flow.roundIdx,
+        position: wordDef ? undefined : flow.currentPosition,
+        wordId: flow.currentWordId,
+        promptAr: wordDef
+          ? `أكمل كلمة (${wordDef.wordAr}) وضع الحرف الناقص في عربة القطار!`
+          : `اسحب حرف ${targetDef?.nameAr ?? ''}${posText} أو اضغط عليه ليركب القطار!`,
+        audioType: wordDef ? 'word' : 'letterName',
+      }),
+    [flow.currentPosition, flow.currentTargetId, flow.currentWordId, flow.roundIdx, posText, props.distractorPool, props.levelId, props.profile, targetDef?.nameAr, wordDef]
+  );
 
   const tryPlaceCrate = (letterId: string) => {
+    setDropWarning(null);
     audioManager.playSfx('whistle');
-    const ok = flow.submitAnswer(letterId, letterId === targetLetterId);
+    const ok = flow.submitAnswer(letterId, letterId === question.correctOptionId);
     if (!ok) {
       setShakeId(letterId);
       window.setTimeout(() => setShakeId(null), 420);
@@ -43,54 +65,68 @@ export const TrainGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (p
   };
 
   const handlePointerDown = (letterId: string, e: React.PointerEvent<HTMLButtonElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore in simulated DOM tests
+    }
     audioManager.playSfx('drag');
+    const cx = Number.isFinite(e.clientX) ? e.clientX : 0;
+    const cy = Number.isFinite(e.clientY) ? e.clientY : 0;
+    startPtrRef.current = { x: cx, y: cy };
     setDraggingId(letterId);
-    setDragPos({ x: e.clientX, y: e.clientY });
+    setDragPos({ x: cx, y: cy });
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!draggingId) return;
-    setDragPos({ x: e.clientX, y: e.clientY });
+    const cx = Number.isFinite(e.clientX) ? e.clientX : 0;
+    const cy = Number.isFinite(e.clientY) ? e.clientY : 0;
+    setDragPos({ x: cx, y: cy });
   };
 
   const handlePointerUp = (letterId: string, e: React.PointerEvent<HTMLButtonElement>) => {
     if (!draggingId) return;
+    const cx = Number.isFinite(e.clientX) ? e.clientX : 0;
+    const cy = Number.isFinite(e.clientY) ? e.clientY : 0;
+    const dx = cx - startPtrRef.current.x;
+    const dy = cy - startPtrRef.current.y;
+    const travel = Math.hypot(dx, dy);
     const rect = dropZoneRef.current?.getBoundingClientRect();
+
     setDraggingId(null);
     setDragPos(null);
 
-    if (rect) {
+    if (rect && rect.width > 0) {
       const inside =
-        e.clientX >= rect.left - 30 &&
-        e.clientX <= rect.right + 30 &&
-        e.clientY >= rect.top - 30 &&
-        e.clientY <= rect.bottom + 30;
+        cx >= rect.left - 44 &&
+        cx <= rect.right + 44 &&
+        cy >= rect.top - 44 &&
+        cy <= rect.bottom + 44;
       if (inside) {
         tryPlaceCrate(letterId);
         return;
       }
     }
-    // Also support single tap/click when child taps directly without dragging far
-    tryPlaceCrate(letterId);
-  };
 
-  const targetDef = LETTER_BY_ID[targetLetterId];
-  const targetGlyph = getDisplayGlyph(targetLetterId, flow.currentPosition);
-  const posText = flow.currentPosition ? ` (${POSITION_LABELS_AR[flow.currentPosition]})` : '';
+    // Only accept as intentional tap when pointer barely moved (< 12px)
+    if (travel < 12) {
+      tryPlaceCrate(letterId);
+    } else {
+      // Dropped outside target car — snap back smoothly without penalizing the child!
+      setDropWarning('اسحب الصندوق إلى العربة المضيئة أو اضغط عليه!');
+      window.setTimeout(() => setDropWarning(null), 1800);
+    }
+  };
 
   return (
     <div className="minigame-shell" data-testid="game-train">
       <PromptBanner
-        promptTextAr={
-          wordDef
-            ? `أكمل كلمة (${wordDef.wordAr}) وضع الحرف الناقص في عربة القطار!`
-            : `اسحب حرف ${targetDef?.nameAr ?? ''}${posText} إلى عربة القطار!`
-        }
-        targetGlyph={wordDef ? undefined : targetGlyph}
+        promptTextAr={question.promptAr}
+        targetGlyph={wordDef ? undefined : question.targetGlyph}
         showGlyph={!wordDef}
         onReplayAudio={flow.replayPrompt}
-        hintTextAr={flow.hintText}
+        hintTextAr={dropWarning ?? flow.hintText}
       />
 
       <div className="play-arena arena-train">
@@ -133,7 +169,7 @@ export const TrainGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (p
               ))
             ) : (
               <div ref={dropZoneRef} className="train-car train-car-target" data-testid="train-drop-car">
-                <span className="arabic-glyph">{flow.celebrating ? targetGlyph : '؟'}</span>
+                <span className="arabic-glyph">{flow.celebrating ? question.targetGlyph : '؟'}</span>
                 <div className="car-wheels">
                   <span className="wheel" />
                   <span className="wheel" />
@@ -145,27 +181,26 @@ export const TrainGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (p
         </div>
 
         <div className="crates-tray">
-          {crates.map((id) => {
-            const glyph = getDisplayGlyph(id, flow.currentPosition);
-            const highlighted = flow.showStrongHint && id === targetLetterId;
+          {question.options.map((opt) => {
+            const highlighted = flow.showStrongHint && opt.isCorrect;
             return (
               <button
-                key={id}
+                key={opt.optionId}
                 type="button"
-                data-letter-id={id}
-                className={`crate-tile ${shakeId === id ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
+                data-letter-id={opt.letterId}
+                className={`crate-tile ${shakeId === opt.letterId ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
                 style={
-                  draggingId === id && dragPos
+                  draggingId === opt.letterId && dragPos
                     ? { position: 'fixed', left: dragPos.x - 42, top: dragPos.y - 42, zIndex: 80 }
                     : undefined
                 }
-                onPointerDown={(e) => handlePointerDown(id, e)}
+                onPointerDown={(e) => handlePointerDown(opt.letterId, e)}
                 onPointerMove={handlePointerMove}
-                onPointerUp={(e) => handlePointerUp(id, e)}
-                aria-label={`صندوق حرف ${LETTER_BY_ID[id]?.nameAr ?? ''}`}
+                onPointerUp={(e) => handlePointerUp(opt.letterId, e)}
+                aria-label={`صندوق حرف ${opt.labelAr}`}
               >
-                <span className="arabic-glyph" style={{ color: LETTER_BY_ID[id]?.color }}>
-                  {glyph}
+                <span className="arabic-glyph" style={{ color: LETTER_BY_ID[opt.letterId]?.color }}>
+                  {opt.glyph}
                 </span>
               </button>
             );

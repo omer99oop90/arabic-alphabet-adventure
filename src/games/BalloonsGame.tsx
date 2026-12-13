@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { WordIllustration } from '../art/WordIllustrations';
-import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
+import { LETTER_BY_ID } from '../data/letters';
 import { WORD_BY_ID } from '../data/words';
-import { pickSmartDistractors } from '../engine/adaptiveEngine';
 import { audioManager } from '../engine/audioManager';
+import { buildValidatedChoiceQuestion } from '../engine/educationalRules';
 import type { ChildProfile } from '../types/game';
 import { PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
 import { useRoundFlow } from './useRoundFlow';
@@ -11,6 +11,7 @@ import { useRoundFlow } from './useRoundFlow';
 interface BalloonItem {
   id: string;
   letterId: string;
+  glyph: string;
   x: number;
   y: number;
   speed: number;
@@ -20,37 +21,50 @@ interface BalloonItem {
 }
 
 export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (props) => {
-  const getWord = (idx: number) =>
-    props.wordIds && props.wordIds.length > 0 ? props.wordIds[idx % props.wordIds.length] : undefined;
+  const flow = useRoundFlow(props, (idx, defaultTarget) => {
+    if (props.wordIds && props.wordIds.length > 0) {
+      const wid = props.wordIds[idx % props.wordIds.length];
+      const word = WORD_BY_ID[wid];
+      if (word) {
+        return { targetLetterId: word.letters[0], wordId: wid };
+      }
+    }
+    return { targetLetterId: defaultTarget };
+  });
 
-  const flow = useRoundFlow(props, getWord);
   const [balloons, setBalloons] = useState<BalloonItem[]>([]);
   const [shakeId, setShakeId] = useState<string | null>(null);
   const rafRef = useRef<number | null>(null);
 
-  const targetLetterId = flow.currentWordId
-    ? WORD_BY_ID[flow.currentWordId]?.letters[0] ?? flow.currentTargetId
-    : flow.currentTargetId;
+  const wordDef = flow.currentWordId ? WORD_BY_ID[flow.currentWordId] : null;
+  const targetDef = LETTER_BY_ID[flow.currentTargetId];
 
-  const optionIds = useMemo(() => {
-    const distractors = pickSmartDistractors(
-      targetLetterId,
-      props.distractorPool,
-      5,
-      props.profile,
-      props.levelId * 55 + flow.roundIdx
-    );
-    return shuffleNonAlphabetical([targetLetterId, ...distractors], props.levelId * 17 + flow.roundIdx);
-  }, [flow.roundIdx, props.distractorPool, props.levelId, props.profile, targetLetterId]);
+  const question = useMemo(
+    () =>
+      buildValidatedChoiceQuestion({
+        targetLetterId: flow.currentTargetId,
+        distractorPool: props.distractorPool,
+        distractorCount: 5,
+        profile: props.profile,
+        seed: props.levelId * 55 + flow.roundIdx,
+        wordId: flow.currentWordId,
+        promptAr: wordDef
+          ? `فرقع بالون الحرف الأول لكلمة: ${wordDef.wordAr}`
+          : `اسمع وفرقع بالون حرف: ${targetDef?.nameAr ?? ''}`,
+        audioType: wordDef ? 'word' : 'letterName',
+      }),
+    [flow.currentTargetId, flow.currentWordId, flow.roundIdx, props.distractorPool, props.levelId, props.profile, targetDef?.nameAr, wordDef]
+  );
 
   useEffect(() => {
     const colors = ['#EF4444', '#0EA5E9', '#22C55E', '#A855F7', '#F59E0B', '#EC4899'];
-    const initial: BalloonItem[] = optionIds.map((letterId, i) => ({
-      id: `${flow.roundIdx}-b-${letterId}-${i}`,
-      letterId,
+    const initial: BalloonItem[] = question.options.map((opt, i) => ({
+      id: `${flow.roundIdx}-b-${opt.letterId}-${i}`,
+      letterId: opt.letterId,
+      glyph: opt.glyph,
       x: 8 + i * 14.5,
-      y: 55 + (i % 3) * 14,
-      speed: 0.08 + (i % 3) * 0.025,
+      y: 52 + (i % 3) * 12,
+      speed: 0.065 + (i % 3) * 0.02,
       swayOffset: i * 1.1,
       color: colors[i % colors.length],
       popped: false,
@@ -59,13 +73,13 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
 
     let t = 0;
     const animate = () => {
-      t += 0.04;
+      t += 0.035;
       setBalloons((prev) =>
         prev.map((b) => {
           if (b.popped) return b;
           let ny = b.y - b.speed;
-          if (ny < -12) ny = 82;
-          const sway = Math.sin(t + b.swayOffset) * 0.08;
+          if (ny < -10) ny = 78;
+          const sway = Math.sin(t + b.swayOffset) * 0.07;
           return { ...b, y: ny, x: Math.max(4, Math.min(82, b.x + sway)) };
         })
       );
@@ -75,13 +89,12 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [flow.roundIdx, optionIds]);
-
-  const targetDef = LETTER_BY_ID[targetLetterId];
-  const wordDef = flow.currentWordId ? WORD_BY_ID[flow.currentWordId] : null;
+  }, [flow.roundIdx, question]);
 
   const handlePop = (balloon: BalloonItem) => {
-    const ok = flow.submitAnswer(balloon.letterId, balloon.letterId === targetLetterId);
+    if (balloon.popped) return;
+    const isCorrect = balloon.letterId === question.correctOptionId;
+    const ok = flow.submitAnswer(balloon.letterId, isCorrect);
     if (ok) {
       audioManager.playSfx('pop');
       setBalloons((prev) =>
@@ -96,12 +109,8 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
   return (
     <div className="minigame-shell" data-testid="game-balloons">
       <PromptBanner
-        promptTextAr={
-          wordDef
-            ? `فرقع بالون الحرف الأول لكلمة: ${wordDef.wordAr}`
-            : `اسمع وفرقع بالون حرف: ${targetDef?.nameAr ?? ''}`
-        }
-        targetGlyph={wordDef ? undefined : targetDef?.char}
+        promptTextAr={question.promptAr}
+        targetGlyph={wordDef ? undefined : question.targetGlyph}
         showGlyph={!wordDef && props.skillPillar !== 'auditory'}
         onReplayAudio={flow.replayPrompt}
         hintTextAr={flow.hintText}
@@ -117,7 +126,7 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
         )}
         {balloons.map((b) => {
           if (b.popped) return null;
-          const isTarget = b.letterId === targetLetterId;
+          const isTarget = b.letterId === question.correctOptionId;
           const highlighted = flow.showStrongHint && isTarget;
           return (
             <button
@@ -131,7 +140,7 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
             >
               <div className="balloon-body" style={{ backgroundColor: b.color }}>
                 <span className="balloon-shine" />
-                <span className="arabic-glyph">{LETTER_BY_ID[b.letterId]?.char}</span>
+                <span className="arabic-glyph">{b.glyph}</span>
               </div>
               <svg className="balloon-string" width="20" height="32" viewBox="0 0 20 32" aria-hidden="true">
                 <path d="M10 0 Q15 10 8 18 T12 32" stroke="#64748B" strokeWidth="2" fill="none" />

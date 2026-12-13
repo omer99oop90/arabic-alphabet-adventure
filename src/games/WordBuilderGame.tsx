@@ -15,13 +15,14 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
   skillPillar,
   gentleHints,
   onRoundRecorded,
+  onRoundProgress,
   onAllRoundsDone,
 }) => {
   const wordsQueue = useMemo(() => {
     const resolved = (wordIds ?? [])
       .map((id) => WORD_BY_ID[id])
-      .filter((w): w is NonNullable<typeof w> => Boolean(w));
-    return resolved.length > 0 ? resolved : WORDS.slice(0, 4);
+      .filter((w): w is NonNullable<typeof w> => Boolean(w && w.builderSafe));
+    return resolved.length > 0 ? resolved : WORDS.filter((w) => w.builderSafe).slice(0, 4);
   }, [wordIds]);
 
   const [wordIdx, setWordIdx] = useState(0);
@@ -38,8 +39,9 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
     setCelebrating(false);
     setHintText(null);
     startRef.current = Date.now();
+    onRoundProgress?.(wordIdx, wordsQueue.length);
     audioManager.playWord(currentWord.id);
-  }, [wordIdx, currentWord.id]);
+  }, [wordIdx, currentWord.id, wordsQueue.length]);
 
   const tileOptions = useMemo(() => {
     const needed = currentWord.letters;
@@ -65,7 +67,7 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
 
     if (letterId === nextExpectedId) {
       audioManager.playSfx('drop');
-      audioManager.playLetterPhonetic(letterId);
+      audioManager.playLetterSound(letterId);
       const nextPlaced = [...placedLetters, letterId];
       setPlacedLetters(nextPlaced);
       setHintText(null);
@@ -82,7 +84,8 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
       if (nextPlaced.length >= currentWord.letters.length) {
         setCelebrating(true);
         audioManager.playSfx('success');
-        window.setTimeout(() => audioManager.playWord(currentWord.id), 300);
+        onRoundProgress?.(wordIdx + 1, wordsQueue.length);
+        window.setTimeout(() => audioManager.playWord(currentWord.id), 320);
 
         window.setTimeout(() => {
           if (wordIdx + 1 >= wordsQueue.length) {
@@ -90,7 +93,7 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
           } else {
             setWordIdx((w) => w + 1);
           }
-        }, 1100);
+        }, 1050);
       }
     } else {
       audioManager.playSfx('gentle_oops');
@@ -105,7 +108,10 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
       });
       if (gentleHints) {
         const expDef = LETTER_BY_ID[nextExpectedId];
-        setHintText(`تلميح: نحتاج الآن إلى حرف (${expDef?.nameAr ?? ''})`);
+        const chosenDef = LETTER_BY_ID[letterId];
+        setHintText(
+          `اخترت (${chosenDef?.nameAr ?? ''})، ونحتاج الآن حرف (${expDef?.nameAr ?? ''}: ${expDef?.char ?? ''})`
+        );
       }
       window.setTimeout(() => setShakeTile(null), 420);
     }
@@ -155,7 +161,6 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
           {tileOptions.map((lid, idx) => {
             const uid = `${wordIdx}-${lid}-${idx}`;
             const def = LETTER_BY_ID[lid];
-            // Count how many times lid is already placed vs available in tileOptions
             const placedCountOfLid = placedLetters.filter((p) => p === lid).length;
             const earlierSameCount = tileOptions.slice(0, idx).filter((p) => p === lid).length;
             const isConsumed = earlierSameCount < placedCountOfLid;

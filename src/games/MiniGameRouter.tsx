@@ -20,6 +20,7 @@ interface RouterProps {
   profile: ChildProfile;
   targets: string[];
   onRoundRecorded: MiniGameProps['onRoundRecorded'];
+  onRoundProgress?: MiniGameProps['onRoundProgress'];
   onAllRoundsDone: MiniGameProps['onAllRoundsDone'];
   onSpeakPrompt: MiniGameProps['onSpeakPrompt'];
   gentleHints: boolean;
@@ -30,6 +31,7 @@ export const MiniGameRouter: React.FC<RouterProps> = ({
   profile,
   targets,
   onRoundRecorded,
+  onRoundProgress,
   onAllRoundsDone,
   onSpeakPrompt,
   gentleHints,
@@ -44,6 +46,7 @@ export const MiniGameRouter: React.FC<RouterProps> = ({
     gentleHints,
     profile,
     onRoundRecorded,
+    onRoundProgress,
     onAllRoundsDone,
     onSpeakPrompt,
   };

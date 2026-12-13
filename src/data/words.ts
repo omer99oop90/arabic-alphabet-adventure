@@ -10,6 +10,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'asad',
     audioKey: 'word_asad',
     category: 'animals',
+    builderSafe: true,
     syllables: ['أَ', 'سَ', 'د'],
   },
   {
@@ -21,6 +22,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'bab',
     audioKey: 'word_bab',
     category: 'objects',
+    builderSafe: true,
     syllables: ['بَا', 'ب'],
   },
   {
@@ -32,6 +34,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'tuffah',
     audioKey: 'word_tuffah',
     category: 'food',
+    builderSafe: true,
     syllables: ['تُفْ', 'فَا', 'ح'],
   },
   {
@@ -43,6 +46,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'thalab',
     audioKey: 'word_thalab',
     category: 'animals',
+    builderSafe: true,
     syllables: ['ثَعْ', 'لَب'],
   },
   {
@@ -54,6 +58,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'jamal',
     audioKey: 'word_jamal',
     category: 'animals',
+    builderSafe: true,
     syllables: ['جَ', 'مَ', 'ل'],
   },
   {
@@ -65,6 +70,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'hisan',
     audioKey: 'word_hisan',
     category: 'animals',
+    builderSafe: true,
     syllables: ['حِ', 'صَا', 'ن'],
   },
   {
@@ -76,6 +82,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'kharouf',
     audioKey: 'word_kharouf',
     category: 'animals',
+    builderSafe: true,
     syllables: ['خَ', 'رُو', 'ف'],
   },
   {
@@ -87,6 +94,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'dub',
     audioKey: 'word_dub',
     category: 'animals',
+    builderSafe: true,
     syllables: ['دُ', 'بّ'],
   },
   {
@@ -98,6 +106,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'dhiib',
     audioKey: 'word_dhiib',
     category: 'animals',
+    builderSafe: false,
   },
   {
     id: 'rumman',
@@ -108,6 +117,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'rumman',
     audioKey: 'word_rumman',
     category: 'food',
+    builderSafe: true,
   },
   {
     id: 'zarafa',
@@ -118,6 +128,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'zarafa',
     audioKey: 'word_zarafa',
     category: 'animals',
+    builderSafe: false,
   },
   {
     id: 'samaka',
@@ -128,6 +139,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'samaka',
     audioKey: 'word_samaka',
     category: 'animals',
+    builderSafe: false,
     syllables: ['سَ', 'مَ', 'كَة'],
   },
   {
@@ -139,6 +151,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'shams',
     audioKey: 'word_shams',
     category: 'nature',
+    builderSafe: true,
     syllables: ['شَمْ', 'س'],
   },
   {
@@ -150,6 +163,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'saroukh',
     audioKey: 'word_saroukh',
     category: 'objects',
+    builderSafe: true,
   },
   {
     id: 'difda',
@@ -160,6 +174,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'difda',
     audioKey: 'word_difda',
     category: 'animals',
+    builderSafe: true,
   },
   {
     id: 'taira',
@@ -170,6 +185,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'taira',
     audioKey: 'word_taira',
     category: 'objects',
+    builderSafe: false,
   },
   {
     id: 'dharf',
@@ -180,6 +196,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'dharf',
     audioKey: 'word_dharf',
     category: 'objects',
+    builderSafe: true,
     syllables: ['ظَرْ', 'ف'],
   },
   {
@@ -191,6 +208,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'inab',
     audioKey: 'word_inab',
     category: 'food',
+    builderSafe: true,
     syllables: ['عِ', 'نَ', 'ب'],
   },
   {
@@ -202,6 +220,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'ghayma',
     audioKey: 'word_ghayma',
     category: 'nature',
+    builderSafe: false,
   },
   {
     id: 'farasha',
@@ -212,6 +231,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'farasha',
     audioKey: 'word_farasha',
     category: 'animals',
+    builderSafe: false,
   },
   {
     id: 'qamar',
@@ -222,6 +242,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'qamar',
     audioKey: 'word_qamar',
     category: 'nature',
+    builderSafe: true,
     syllables: ['قَ', 'مَ', 'ر'],
   },
   {
@@ -233,6 +254,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'kitab',
     audioKey: 'word_kitab',
     category: 'objects',
+    builderSafe: true,
   },
   {
     id: 'laymoun',
@@ -243,6 +265,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'laymoun',
     audioKey: 'word_laymoun',
     category: 'food',
+    builderSafe: true,
   },
   {
     id: 'mawz',
@@ -253,6 +276,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'mawz',
     audioKey: 'word_mawz',
     category: 'food',
+    builderSafe: true,
     syllables: ['مَوْ', 'ز'],
   },
   {
@@ -264,6 +288,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'najma',
     audioKey: 'word_najma',
     category: 'nature',
+    builderSafe: false,
   },
   {
     id: 'hilal',
@@ -274,6 +299,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'hilal',
     audioKey: 'word_hilal',
     category: 'nature',
+    builderSafe: true,
   },
   {
     id: 'warda',
@@ -284,6 +310,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'warda',
     audioKey: 'word_warda',
     category: 'nature',
+    builderSafe: false,
   },
   {
     id: 'yad',
@@ -294,9 +321,9 @@ export const WORDS: WordDef[] = [
     illustrationId: 'yad',
     audioKey: 'word_yad',
     category: 'objects',
+    builderSafe: true,
     syllables: ['يَ', 'د'],
   },
-  // Extra short 3-letter words ideal for World 4 & 5 building
   {
     id: 'bayt',
     wordAr: 'بَيْت',
@@ -306,6 +333,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'bayt',
     audioKey: 'word_bayt',
     category: 'objects',
+    builderSafe: true,
     syllables: ['بَيْ', 'ت'],
   },
   {
@@ -317,6 +345,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'nahr',
     audioKey: 'word_nahr',
     category: 'nature',
+    builderSafe: true,
     syllables: ['نَهْ', 'ر'],
   },
   {
@@ -328,6 +357,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'bahr',
     audioKey: 'word_bahr',
     category: 'nature',
+    builderSafe: true,
     syllables: ['بَحْ', 'ر'],
   },
   {
@@ -339,6 +369,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'jabal',
     audioKey: 'word_jabal',
     category: 'nature',
+    builderSafe: true,
     syllables: ['جَ', 'بَ', 'ل'],
   },
   {
@@ -350,6 +381,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'tamr',
     audioKey: 'word_tamr',
     category: 'food',
+    builderSafe: true,
     syllables: ['تَمْ', 'ر'],
   },
   {
@@ -361,6 +393,7 @@ export const WORDS: WordDef[] = [
     illustrationId: 'bayt',
     audioKey: 'word_dar',
     category: 'objects',
+    builderSafe: true,
     syllables: ['دَا', 'ر'],
   },
 ];

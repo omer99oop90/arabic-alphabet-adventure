@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { WordIllustration } from '../art/WordIllustrations';
-import { LETTERS, LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
+import { LETTERS, LETTER_BY_ID, NON_CONNECTING_LETTERS_GROUP_AR, shuffleNonAlphabetical } from '../data/letters';
 import { WORD_BY_ID } from '../data/words';
 import { audioManager } from '../engine/audioManager';
 import type { ChildProfile, MasteryStatus } from '../types/game';
@@ -74,15 +74,26 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({ profile, onBack 
 
         <aside className="letter-inspector-card">
           <div className="inspector-top">
-            <button
-              type="button"
-              className="inspector-big-glyph"
-              style={{ borderColor: selectedDef.color, color: selectedDef.color }}
-              onClick={() => audioManager.playLetterName(selectedDef.id)}
-            >
+            <div className="inspector-big-glyph" style={{ borderColor: selectedDef.color, color: selectedDef.color }}>
               <span className="arabic-glyph">{selectedDef.char}</span>
-              <small>{selectedDef.nameAr} (اسمع)</small>
-            </button>
+              <small>{selectedDef.nameAr}</small>
+              <div className="inspector-audio-btns">
+                <button
+                  type="button"
+                  className="btn-chip"
+                  onClick={() => audioManager.playLetterName(selectedDef.id)}
+                >
+                  اسمع الاسم
+                </button>
+                <button
+                  type="button"
+                  className="btn-chip"
+                  onClick={() => audioManager.playLetterSound(selectedDef.id)}
+                >
+                  اسمع الصوت
+                </button>
+              </div>
+            </div>
 
             {sampleWord && (
               <button
@@ -117,7 +128,11 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({ profile, onBack 
 
           <div className="inspector-meta">
             <span>النقاط: {selectedDef.dotsCount}</span>
-            <span>{selectedDef.connectsAfter ? 'يتصل بما بعده' : 'حرف رافس (لا يتصل بما بعده)'}</span>
+            <span>
+              {selectedDef.connectsAfter
+                ? 'يتصل بما قبله وما بعده'
+                : `لا يتصل بما بعده (من الحروف الستة: ${NON_CONNECTING_LETTERS_GROUP_AR})`}
+            </span>
             <span>الحالة: {STATUS_LABELS[selectedStats?.status ?? 'unseen']}</span>
           </div>
         </aside>

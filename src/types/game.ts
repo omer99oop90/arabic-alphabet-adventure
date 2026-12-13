@@ -34,12 +34,13 @@ export interface LetterDef {
 export interface WordDef {
   id: string;
   wordAr: string; // Vowelized Arabic word e.g. 'أَسَد'
-  plainWordAr: string; // Unvowelized letters array base e.g. 'اسد' or 'أسد'
+  plainWordAr: string; // Unvowelized letters array base e.g. 'أسد'
   letters: string[]; // Ordered array of LetterDef IDs e.g. ['alif', 'seen', 'daal']
-  displayChars: string[]; // Exact unvowelized Arabic chars in word e.g. ['أ', 'س', 'د'] or ['ب', 'ا', 'ب']
+  displayChars: string[]; // Exact unvowelized Arabic chars in word
   illustrationId: string; // Key into custom CartoonSVG art bank
   audioKey: string;
   category: 'animals' | 'nature' | 'objects' | 'food';
+  builderSafe: boolean; // True when every char in displayChars maps 1:1 to standard 28 letters
   syllables?: string[];
 }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
 import { audioManager } from '../engine/audioManager';
+import { explainDotsRule } from '../engine/educationalRules';
 import { PromptBanner, SparkleBurst, type MiniGameProps } from './shared';
 import { useRoundFlow } from './useRoundFlow';
 
@@ -9,6 +10,7 @@ interface LetterPart {
   labelAr: string;
   glyphPart: string;
   slotIndex: number;
+  kind: 'body' | 'dots' | 'arm' | 'decoy';
 }
 
 export const AssembleGame: React.FC<MiniGameProps> = (props) => {
@@ -22,9 +24,10 @@ export const AssembleGame: React.FC<MiniGameProps> = (props) => {
     const hasDots = targetDef.dotsCount > 0;
     const p1: LetterPart = {
       id: 'body',
-      labelAr: 'جسم الحرف',
+      labelAr: 'جسم الحرف الأساسي',
       glyphPart: targetDef.dotlessSkeleton,
       slotIndex: 0,
+      kind: 'body',
     };
     const p2: LetterPart = hasDots
       ? {
@@ -35,21 +38,24 @@ export const AssembleGame: React.FC<MiniGameProps> = (props) => {
               : targetDef.dotsCount === 2
                 ? 'نقطتان'
                 : '٣ نقاط',
-          glyphPart: '•'.repeat(targetDef.dotsCount),
+          glyphPart: '●'.repeat(targetDef.dotsCount),
           slotIndex: 1,
+          kind: 'dots',
         }
       : {
           id: 'arm',
-          labelAr: targetDef.connectsAfter ? 'ذراع الاتصال' : 'شكل منفرد',
+          labelAr: targetDef.connectsAfter ? 'ذراع الاتصال (أول الكلمة)' : 'الشكل المستقل',
           glyphPart: targetDef.forms.initial,
           slotIndex: 1,
+          kind: 'arm',
         };
 
     const decoy: LetterPart = {
       id: 'decoy',
-      labelAr: 'جزء مختلف',
-      glyphPart: targetDef.dotsCount === 3 ? '•' : '•••',
+      labelAr: hasDots ? 'عدد نقاط خاطئ' : 'نقطة زائدة',
+      glyphPart: targetDef.dotsCount === 3 ? '●' : targetDef.dotsCount === 1 ? '●●' : '●',
       slotIndex: -1,
+      kind: 'decoy',
     };
 
     return shuffleNonAlphabetical([p1, p2, decoy], props.levelId * 53 + flow.roundIdx);
@@ -62,7 +68,7 @@ export const AssembleGame: React.FC<MiniGameProps> = (props) => {
   const handlePickPart = (part: LetterPart) => {
     if (part.slotIndex === -1) {
       setShakeId(part.id);
-      flow.submitAnswer('wrong_part', false);
+      flow.submitAnswer(flow.currentTargetId, false, explainDotsRule(flow.currentTargetId));
       window.setTimeout(() => setShakeId(null), 420);
       return;
     }
@@ -77,10 +83,12 @@ export const AssembleGame: React.FC<MiniGameProps> = (props) => {
     }
   };
 
+  const bothPlaced = Boolean(placedSlots[0] && placedSlots[1]);
+
   return (
     <div className="minigame-shell" data-testid="game-assemble">
       <PromptBanner
-        promptTextAr={`ركب أجزاء حرف (${targetDef?.nameAr ?? ''}) في اللوحة!`}
+        promptTextAr={`ركب أجزاء حرف (${targetDef?.nameAr ?? ''}) لتكوينه كاملاً!`}
         targetGlyph={targetDef?.char}
         showGlyph={true}
         onReplayAudio={flow.replayPrompt}
@@ -90,8 +98,13 @@ export const AssembleGame: React.FC<MiniGameProps> = (props) => {
       <div className="play-arena arena-assemble">
         <SparkleBurst active={flow.celebrating} />
 
-        <div className="assemble-blueprint">
-          <div className="blueprint-ghost arabic-glyph">{targetDef?.char}</div>
+        <div className="assemble-stage-visual">
+          <div className={`assemble-preview-circle ${bothPlaced ? 'completed' : ''}`}>
+            <span className="arabic-glyph" style={{ color: targetDef?.color }}>
+              {bothPlaced ? targetDef?.char : placedSlots[0] ? placedSlots[0].glyphPart : '؟'}
+            </span>
+          </div>
+
           <div className="blueprint-slots">
             {[0, 1].map((idx) => (
               <div
@@ -102,7 +115,7 @@ export const AssembleGame: React.FC<MiniGameProps> = (props) => {
                 {placedSlots[idx] ? (
                   <span className="arabic-glyph">{placedSlots[idx]?.glyphPart}</span>
                 ) : (
-                  <span className="slot-placeholder">{idx === 0 ? '١. الجسم' : '٢. الإكمال'}</span>
+                  <span className="slot-placeholder">{idx === 0 ? '١. جسم الحرف' : '٢. النقاط / الاتصال'}</span>
                 )}
               </div>
             ))}

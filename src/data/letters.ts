@@ -3,7 +3,7 @@ import type { LetterDef, SimilarFamilyId } from '../types/game';
 export const LETTERS: LetterDef[] = [
   {
     id: 'alif',
-    char: 'أ',
+    char: 'ا',
     plainChar: 'ا',
     nameAr: 'أَلِف',
     phoneticAr: 'أَ',
@@ -12,7 +12,7 @@ export const LETTERS: LetterDef[] = [
     dotPlacement: 'none',
     connectsAfter: false,
     family: 'unique',
-    forms: { isolated: 'أ', initial: 'أ', medial: 'ـأ', final: 'ـأ' },
+    forms: { isolated: 'ا', initial: 'ا', medial: 'ـا', final: 'ـا' },
     sampleWordId: 'asad',
     color: '#FF6B6B',
     difficultyTier: 1,
@@ -460,6 +460,8 @@ export const ALL_LETTER_IDS: string[] = LETTERS.map((l) => l.id);
 export const NON_CONNECTING_LETTER_IDS: string[] = LETTERS.filter(
   (l) => !l.connectsAfter
 ).map((l) => l.id);
+
+export const NON_CONNECTING_LETTERS_GROUP_AR = 'ا، د، ذ، ر، ز، و';
 
 export const SIMILAR_FAMILIES: Record<
   Exclude<SimilarFamilyId, 'unique'>,

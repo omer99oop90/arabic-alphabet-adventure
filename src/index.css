@@ -1779,3 +1779,310 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =====================================================================
+   GAME-ART VISUAL REDESIGN: Adventure World Map, Winding Stage Path,
+   Rule Discovery Stage, Assemble Preview & Environmental Arenas
+   ===================================================================== */
+
+.worlds-sky-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.adventure-map-trail {
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 28px;
+}
+
+.island-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.island-row.island-right {
+  align-items: flex-start;
+}
+.island-row.island-left {
+  align-items: flex-end;
+}
+
+.trail-connector {
+  width: 8px;
+  height: 26px;
+  background-image: radial-gradient(circle, #f59e0b 45%, transparent 48%);
+  background-size: 8px 10px;
+  margin: -12px auto 6px;
+}
+
+.world-island {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 640px);
+  padding: 16px 20px;
+  border-radius: 36px;
+  border: 4px solid;
+  box-shadow: 0 10px 0 rgba(15, 23, 42, 0.16), 0 18px 34px rgba(15, 23, 42, 0.12);
+  text-align: right;
+  position: relative;
+}
+.world-island.current-world {
+  box-shadow: 0 10px 0 rgba(14, 165, 233, 0.28), 0 0 0 5px rgba(255, 255, 255, 0.75);
+}
+
+.island-medallion {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 4px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.island-mascot-pin {
+  position: absolute;
+  top: -20px;
+  left: -14px;
+  animation: bobSlow 2.6s ease-in-out infinite;
+}
+
+.island-banner {
+  flex: 1;
+}
+.island-banner h3 {
+  margin: 4px 0 2px;
+  font-size: 1.32rem;
+  font-weight: 800;
+}
+
+/* Winding 10-Stage Stepping-Stone Path */
+.levels-winding-path {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 30px;
+}
+
+.stepping-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.stepping-row.stone-right {
+  padding-left: 16%;
+}
+.stepping-row.stone-left {
+  padding-right: 16%;
+}
+
+.stepping-dot-trail {
+  width: 8px;
+  height: 18px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.92) 45%, transparent 48%);
+  background-size: 8px 9px;
+  margin-bottom: 6px;
+}
+
+.stepping-stone {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 490px);
+  background: rgba(255, 255, 255, 0.94);
+  border: 4px solid #cbd5e1;
+  border-radius: 30px;
+  padding: 12px 16px;
+  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.16);
+  text-align: right;
+}
+.stepping-stone.boss {
+  background: linear-gradient(155deg, #fffbeb, #fef3c7);
+  border-width: 4px;
+}
+.stepping-stone.finale {
+  background: linear-gradient(155deg, #fdf2f8, #fef9c3);
+}
+
+.stone-circle {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18);
+}
+
+.stone-info {
+  flex: 1;
+}
+.stone-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.stone-title-row strong {
+  font-size: 1.08rem;
+}
+
+/* Environmental Play Arenas */
+.arena-meadow {
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.88), rgba(167, 243, 208, 0.84));
+}
+.arena-sky, .arena-clouds {
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.88), rgba(186, 230, 253, 0.86));
+}
+.arena-shells {
+  background: linear-gradient(180deg, rgba(240, 249, 255, 0.88), rgba(254, 243, 199, 0.84));
+}
+.arena-train {
+  background: linear-gradient(180deg, rgba(254, 249, 195, 0.88), rgba(253, 230, 138, 0.84));
+}
+.arena-twins, .arena-dots {
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.9), rgba(209, 250, 229, 0.85));
+}
+.arena-assemble {
+  background: linear-gradient(180deg, rgba(245, 243, 255, 0.9), rgba(237, 233, 254, 0.86));
+}
+.arena-word-builder {
+  background: linear-gradient(180deg, rgba(255, 251, 235, 0.9), rgba(254, 215, 170, 0.84));
+}
+
+/* Rule Discovery Card (Level 24 etc.) */
+.rule-discovery-card {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 30px;
+  border: 4px solid #8b5cf6;
+  padding: 24px 22px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.rule-discovery-card h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: #5b21b6;
+}
+.rule-explain-text {
+  margin: 0;
+  font-size: 1.08rem;
+  max-width: 600px;
+}
+.six-letters-showcase {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.explore-letter-pill {
+  background: #fffbeb;
+  border: 3px solid #f59e0b;
+  border-radius: 20px;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 72px;
+  box-shadow: 0 4px 0 #d97706;
+}
+.explore-letter-pill .arabic-glyph {
+  font-size: 2.3rem;
+}
+.explore-letter-pill small {
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+.rule-example-box {
+  background: #f0f9ff;
+  border: 3px dashed #0ea5e9;
+  border-radius: 22px;
+  padding: 12px 20px;
+  max-width: 560px;
+}
+.example-word {
+  font-size: 2.8rem;
+  color: #0369a1;
+}
+
+/* Assemble Visual Stage */
+.assemble-stage-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.assemble-preview-circle {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px dashed #8b5cf6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.8rem;
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.18);
+}
+.assemble-preview-circle.completed {
+  border-style: solid;
+  border-color: #22c55e;
+  background: #f0fdf4;
+  animation: pulseSoft 0.6s ease;
+}
+
+.inspector-audio-btns {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.hint-pill-success {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #22c55e;
+}
+
+@media (max-width: 780px) {
+  .island-row.island-right, .island-row.island-left {
+    align-items: center;
+  }
+  .world-island {
+    flex-direction: column;
+    text-align: center;
+    padding: 14px;
+  }
+  .stepping-row.stone-right, .stepping-row.stone-left {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

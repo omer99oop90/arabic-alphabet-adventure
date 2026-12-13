@@ -1,14 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LETTER_BY_ID } from '../data/letters';
 import { audioManager } from '../engine/audioManager';
+import { explainLetterMistake } from '../engine/educationalRules';
 import type { LetterPosition } from '../types/game';
 import type { MiniGameProps } from './shared';
 
+export interface RoundSpec {
+  targetLetterId: string;
+  wordId?: string;
+  position?: LetterPosition;
+}
+
 export function useRoundFlow(
   props: MiniGameProps,
-  getWordForRound?: (roundIdx: number, targetId: string) => string | undefined
+  resolveRoundSpec?: (roundIdx: number, defaultTargetId: string) => RoundSpec
 ) {
-  const { targets, positionsToTest, gentleHints, skillPillar, onRoundRecorded, onAllRoundsDone, onSpeakPrompt } = props;
+  const {
+    targets,
+    positionsToTest,
+    gentleHints,
+    skillPillar,
+    onRoundRecorded,
+    onRoundProgress,
+    onAllRoundsDone,
+    onSpeakPrompt,
+  } = props;
+
   const [roundIdx, setRoundIdx] = useState(0);
   const [mistakesInRound, setMistakesInRound] = useState(0);
   const [usedHint, setUsedHint] = useState(false);
@@ -17,12 +33,20 @@ export function useRoundFlow(
   const startTimeRef = useRef<number>(Date.now());
   const lockedRef = useRef<boolean>(false);
 
-  const currentTargetId = targets[roundIdx] ?? targets[0];
-  const currentPosition: LetterPosition | undefined =
-    positionsToTest && positionsToTest.length > 0
-      ? positionsToTest[roundIdx % positionsToTest.length]
-      : undefined;
-  const currentWordId = getWordForRound ? getWordForRound(roundIdx, currentTargetId) : undefined;
+  const defaultTarget = targets[roundIdx] ?? targets[0];
+  const resolved: RoundSpec = resolveRoundSpec
+    ? resolveRoundSpec(roundIdx, defaultTarget)
+    : {
+        targetLetterId: defaultTarget,
+        position:
+          positionsToTest && positionsToTest.length > 0
+            ? positionsToTest[roundIdx % positionsToTest.length]
+            : undefined,
+      };
+
+  const currentTargetId = resolved.targetLetterId;
+  const currentPosition = resolved.position;
+  const currentWordId = resolved.wordId;
 
   useEffect(() => {
     startTimeRef.current = Date.now();
@@ -31,13 +55,21 @@ export function useRoundFlow(
     setUsedHint(false);
     setHintText(null);
     setCelebrating(false);
+    onRoundProgress?.(roundIdx, targets.length);
     onSpeakPrompt(currentTargetId, currentWordId);
   }, [roundIdx, currentTargetId, currentWordId]);
 
   const submitAnswer = useCallback(
-    (chosenLetterId: string, isCorrectOverride?: boolean) => {
+    (
+      chosenLetterId: string,
+      isCorrectOverride?: boolean,
+      customMistakeExplanation?: string
+    ) => {
       if (lockedRef.current) return false;
-      const correct = isCorrectOverride !== undefined ? isCorrectOverride : chosenLetterId === currentTargetId;
+      const correct =
+        isCorrectOverride !== undefined
+          ? isCorrectOverride
+          : chosenLetterId === currentTargetId;
       const responseMs = Date.now() - startTimeRef.current;
 
       if (correct) {
@@ -45,6 +77,7 @@ export function useRoundFlow(
         audioManager.playSfx('success');
         audioManager.playRandomPraise();
         setCelebrating(true);
+        setHintText(null);
 
         onRoundRecorded({
           targetLetterId: currentTargetId,
@@ -54,6 +87,7 @@ export function useRoundFlow(
           skillPillar,
           usedHint,
         });
+        onRoundProgress?.(roundIdx + 1, targets.length);
 
         window.setTimeout(() => {
           if (roundIdx + 1 >= targets.length) {
@@ -65,7 +99,7 @@ export function useRoundFlow(
         return true;
       }
 
-      // Gentle error handling — never lose! Record adaptive error & offer progressive hint
+      // Gentle educational feedback explaining the exact difference
       audioManager.playSfx('gentle_oops');
       const nextMistakes = mistakesInRound + 1;
       setMistakesInRound(nextMistakes);
@@ -79,27 +113,38 @@ export function useRoundFlow(
         usedHint,
       });
 
+      const explanation =
+        customMistakeExplanation ??
+        explainLetterMistake(
+          currentTargetId,
+          chosenLetterId,
+          skillPillar === 'positional' ? 'positional' : 'general',
+          currentPosition
+        );
+      setHintText(explanation);
       if (gentleHints && nextMistakes >= 1) {
         setUsedHint(true);
-        const def = LETTER_BY_ID[currentTargetId];
-        if (def) {
-          const dotsInfo =
-            def.dotsCount === 0
-              ? 'هذا الحرف بلا نقاط!'
-              : def.dotsCount === 1
-                ? `له نقطة واحدة ${def.dotPlacement === 'below' ? 'تحته' : def.dotPlacement === 'inside' ? 'بداخله' : 'فوقه'}`
-                : def.dotsCount === 2
-                  ? `له نقطتان ${def.dotPlacement === 'below' ? 'تحته' : 'فوقه'}`
-                  : 'له ٣ نقاط فوقه';
-          setHintText(`تلميح: حرف ${def.nameAr} — ${dotsInfo}`);
-        }
-        if (nextMistakes === 2) {
-          audioManager.playLetterName(currentTargetId);
-        }
+      }
+      if (nextMistakes === 2) {
+        if (currentWordId) audioManager.playWord(currentWordId);
+        else audioManager.playLetterName(currentTargetId);
       }
       return false;
     },
-    [currentTargetId, gentleHints, mistakesInRound, onAllRoundsDone, onRoundRecorded, roundIdx, skillPillar, targets.length, usedHint]
+    [
+      currentPosition,
+      currentTargetId,
+      currentWordId,
+      gentleHints,
+      mistakesInRound,
+      onAllRoundsDone,
+      onRoundProgress,
+      onRoundRecorded,
+      roundIdx,
+      skillPillar,
+      targets.length,
+      usedHint,
+    ]
   );
 
   const replayPrompt = useCallback(() => {

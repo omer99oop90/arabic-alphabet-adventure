@@ -20,8 +20,8 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   sfxEnabled: true,
   sfxVolume: 0.8,
   musicEnabled: true,
-  musicVolume: 0.3,
-  speechRate: 0.9,
+  musicVolume: 0.25,
+  speechRate: 1.0,
   gentleHints: true,
 };
 
