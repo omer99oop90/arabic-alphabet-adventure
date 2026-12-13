@@ -1,5 +1,7 @@
 node_modules/
 dist/
+android/build/
+android/dist/
 .DS_Store
 *.log
 *.tsbuildinfo
