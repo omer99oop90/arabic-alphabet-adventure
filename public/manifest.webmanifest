@@ -1,0 +1,33 @@
+{
+  "name": "مغامرة الحروف العربية — Arabic Alphabet Adventure",
+  "short_name": "مغامرة الحروف",
+  "description": "لعبة تعليمية تفاعلية للأطفال لتعلم الحروف العربية الـ ٢٨ دون ترتيب عبر ٥ عوالم و٥٠ مرحلة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E0F7FA",
+  "theme_color": "#0EA5E9",
+  "categories": ["education", "games", "kids"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
