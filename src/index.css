@@ -2087,21 +2087,4 @@ button:disabled {
   }
 }
 
-/* Illustrated 2D SVG Prop Cards for Letter Options */
-.prop-card {
-  position: relative;
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-.prop-bg-svg {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  pointer-events: none;
-  filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.14));
-}
-.prop-glyph {
-  position: relative;
-  z-index: 2;
-}
+

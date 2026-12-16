@@ -47,8 +47,10 @@ export const FlyingGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
         seed: props.levelId * 88 + flow.roundIdx,
         wordId: flow.currentWordId,
         promptAr: wordDef
-          ? `التقط الطائرة التي تحمل أول حرف من: ${wordDef.wordAr}`
-          : `التقط الطائرة التي تحمل حرف: ${targetDef?.nameAr ?? ''}`,
+          ? `انظر للصورة واسمع الكلمة ثم التقط طائرة حرفها الأول!`
+          : props.skillPillar === 'auditory'
+            ? `اسمع الصوت جيداً ثم التقط الطائرة الصحيحة!`
+            : `التقط الطائرة التي تحمل حرف: ${targetDef?.nameAr ?? ''}`,
         audioType: wordDef ? 'word' : 'letterName',
       }),
     [flow.currentTargetId, flow.currentWordId, flow.roundIdx, props.distractorPool, props.levelId, props.profile, targetDef?.nameAr, wordDef]
@@ -99,8 +101,8 @@ export const FlyingGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
     <div className="minigame-shell" data-testid="game-flying">
       <PromptBanner
         promptTextAr={question.promptAr}
-        targetGlyph={wordDef ? undefined : question.targetGlyph}
-        showGlyph={!wordDef}
+        targetGlyph={wordDef || props.skillPillar === 'auditory' ? undefined : question.targetGlyph}
+        showGlyph={!wordDef && props.skillPillar !== 'auditory'}
         onReplayAudio={flow.replayPrompt}
         hintTextAr={flow.hintText}
       />
@@ -110,7 +112,6 @@ export const FlyingGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
         {wordDef && (
           <div className="word-corner-card">
             <WordIllustration id={wordDef.illustrationId} size={76} />
-            <span className="word-corner-label">{wordDef.wordAr}</span>
           </div>
         )}
         {gliders.map((g) => {

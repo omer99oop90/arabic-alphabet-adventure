@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { LetterPropArt } from '../art/LetterPropArt';
 import { LETTER_BY_ID } from '../data/letters';
 import { audioManager } from '../engine/audioManager';
 import { buildValidatedChoiceQuestion } from '../engine/educationalRules';
@@ -77,7 +76,7 @@ export const ListenGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
                 key={opt.optionId}
                 type="button"
                 data-letter-id={opt.letterId}
-                className={`shell-card prop-card ${shakeId === opt.optionId ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
+                className={`shell-card ${shakeId === opt.optionId ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
                 onClick={() => {
                   const ok = flow.submitAnswer(opt.letterId, opt.isCorrect);
                   if (!ok) {
@@ -87,8 +86,7 @@ export const ListenGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
                 }}
                 aria-label={`صدفة حرف ${def?.nameAr ?? opt.letterId}`}
               >
-                <LetterPropArt variant="shell" color={def?.color} size={102} />
-                <span className="arabic-glyph prop-glyph" style={{ color: def?.color }}>
+                <span className="arabic-glyph" style={{ color: def?.color }}>
                   {opt.glyph}
                 </span>
               </button>

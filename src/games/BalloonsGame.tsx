@@ -119,7 +119,6 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
         {wordDef && (
           <div className="word-corner-card">
             <WordIllustration id={wordDef.illustrationId} size={78} />
-            <span className="word-corner-label">{wordDef.wordAr}</span>
           </div>
         )}
         {balloons.map((b) => {

@@ -34,7 +34,10 @@ export const CatcherGame: React.FC<MiniGameProps & { profile: ChildProfile }> = 
         profile: props.profile,
         seed: props.levelId * 100 + flow.roundIdx,
         position: flow.currentPosition,
-        promptAr: `اصطد حرف ${targetDef?.nameAr ?? ''}${posSuffix}!`,
+        promptAr:
+          props.skillPillar === 'auditory'
+            ? `اسمع الصوت جيداً ثم اصطد الحرف الصحيح!`
+            : `اصطد حرف ${targetDef?.nameAr ?? ''}${posSuffix}!`,
         audioType: 'letterName',
       }),
     [flow.currentPosition, flow.currentTargetId, flow.roundIdx, posSuffix, props.distractorPool, props.levelId, props.profile, targetDef?.nameAr]
@@ -95,8 +98,8 @@ export const CatcherGame: React.FC<MiniGameProps & { profile: ChildProfile }> = 
     <div className="minigame-shell" data-testid="game-catcher">
       <PromptBanner
         promptTextAr={question.promptAr}
-        targetGlyph={question.targetGlyph}
-        showGlyph={true}
+        targetGlyph={props.skillPillar === 'auditory' ? undefined : question.targetGlyph}
+        showGlyph={props.skillPillar !== 'auditory'}
         onReplayAudio={flow.replayPrompt}
         hintTextAr={flow.hintText}
       />

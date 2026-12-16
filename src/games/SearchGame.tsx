@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { LetterPropArt } from '../art/LetterPropArt';
 import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
 import { pickSmartDistractors } from '../engine/adaptiveEngine';
 import { audioManager } from '../engine/audioManager';
@@ -95,13 +94,12 @@ export const SearchGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (
                 key={card.uid}
                 type="button"
                 data-letter-id={card.letterId}
-                className={`search-tile prop-card ${card.found ? 'found' : ''} ${shakeUid === card.uid ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
+                className={`search-tile ${card.found ? 'found' : ''} ${shakeUid === card.uid ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
                 style={{ transform: `rotate(${card.tilt}deg)` }}
                 onClick={() => handleCardTap(card)}
                 aria-label={`بطاقة ${LETTER_BY_ID[card.letterId]?.nameAr ?? ''}`}
               >
-                <LetterPropArt variant="leaf" color={LETTER_BY_ID[card.letterId]?.color} size={84} />
-                <span className="arabic-glyph prop-glyph" style={{ color: LETTER_BY_ID[card.letterId]?.color }}>
+                <span className="arabic-glyph" style={{ color: LETTER_BY_ID[card.letterId]?.color }}>
                   {card.glyph}
                 </span>
               </button>
