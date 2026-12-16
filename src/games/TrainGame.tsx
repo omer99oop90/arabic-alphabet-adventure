@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { LetterPropArt } from '../art/LetterPropArt';
 import { WordIllustration } from '../art/WordIllustrations';
 import { LETTER_BY_ID } from '../data/letters';
 import { WORD_BY_ID } from '../data/words';
@@ -188,7 +189,7 @@ export const TrainGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (p
                 key={opt.optionId}
                 type="button"
                 data-letter-id={opt.letterId}
-                className={`crate-tile ${shakeId === opt.letterId ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
+                className={`crate-tile prop-card ${shakeId === opt.letterId ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
                 style={
                   draggingId === opt.letterId && dragPos
                     ? { position: 'fixed', left: dragPos.x - 42, top: dragPos.y - 42, zIndex: 80 }
@@ -199,7 +200,8 @@ export const TrainGame: React.FC<MiniGameProps & { profile: ChildProfile }> = (p
                 onPointerUp={(e) => handlePointerUp(opt.letterId, e)}
                 aria-label={`صندوق حرف ${opt.labelAr}`}
               >
-                <span className="arabic-glyph" style={{ color: LETTER_BY_ID[opt.letterId]?.color }}>
+                <LetterPropArt variant="crate" color={LETTER_BY_ID[opt.letterId]?.color} size={78} />
+                <span className="arabic-glyph prop-glyph" style={{ color: LETTER_BY_ID[opt.letterId]?.color }}>
                   {opt.glyph}
                 </span>
               </button>

@@ -37,7 +37,6 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
   const rafRef = useRef<number | null>(null);
 
   const wordDef = flow.currentWordId ? WORD_BY_ID[flow.currentWordId] : null;
-  const targetDef = LETTER_BY_ID[flow.currentTargetId];
 
   const question = useMemo(
     () =>
@@ -49,11 +48,11 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
         seed: props.levelId * 55 + flow.roundIdx,
         wordId: flow.currentWordId,
         promptAr: wordDef
-          ? `فرقع بالون الحرف الأول لكلمة: ${wordDef.wordAr}`
-          : `اسمع وفرقع بالون حرف: ${targetDef?.nameAr ?? ''}`,
+          ? `انظر للصورة واسمع الكلمة ثم فرقع بالون حرفها الأول!`
+          : `اسمع الصوت جيداً ثم فرقع البالون الصحيح!`,
         audioType: wordDef ? 'word' : 'letterName',
       }),
-    [flow.currentTargetId, flow.currentWordId, flow.roundIdx, props.distractorPool, props.levelId, props.profile, targetDef?.nameAr, wordDef]
+    [flow.currentTargetId, flow.currentWordId, flow.roundIdx, props.distractorPool, props.levelId, props.profile, wordDef]
   );
 
   useEffect(() => {
@@ -110,8 +109,7 @@ export const BalloonsGame: React.FC<MiniGameProps & { profile: ChildProfile }> =
     <div className="minigame-shell" data-testid="game-balloons">
       <PromptBanner
         promptTextAr={question.promptAr}
-        targetGlyph={wordDef ? undefined : question.targetGlyph}
-        showGlyph={!wordDef && props.skillPillar !== 'auditory'}
+        showGlyph={false}
         onReplayAudio={flow.replayPrompt}
         hintTextAr={flow.hintText}
       />

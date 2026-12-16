@@ -145,8 +145,42 @@ describe('All 13 Mini-Games & 11 Screens Interactive Rendering', () => {
         onSpeakPrompt={vi.fn()}
       />
     );
-    const picButtons = screen.getByTestId('game-pictureMatch').querySelectorAll('.match-pic-btn');
-    expect(picButtons).toHaveLength(5);
+    expect(screen.getByTestId('game-pictureMatch').querySelectorAll('.match-pic-btn')).toHaveLength(5);
+  });
+
+  it('never leaks the target glyph in audio-prompted games (Balloons & Listen) and renders SVG prop art on options', () => {
+    const profile = createChildProfile('t_nocheat', 'هند', 'butterfly');
+    const { unmount } = render(
+      <MiniGameRouter
+        level={LEVEL_BY_ID[1]}
+        profile={profile}
+        targets={['alif', 'meem', 'seen']}
+        gentleHints={true}
+        onRoundRecorded={vi.fn()}
+        onAllRoundsDone={vi.fn()}
+        onSpeakPrompt={vi.fn()}
+      />
+    );
+    const balloonsEl = screen.getByTestId('game-balloons');
+    expect(balloonsEl.querySelector('.target-glyph-badge')).toBeNull();
+    expect(balloonsEl.querySelector('.target-glyph-mystery')).toBeTruthy();
+    expect(balloonsEl.querySelector('.prompt-text')?.textContent).not.toContain('أَلِف');
+    unmount();
+
+    render(
+      <MiniGameRouter
+        level={LEVEL_BY_ID[4]}
+        profile={profile}
+        targets={['jeem']}
+        gentleHints={true}
+        onRoundRecorded={vi.fn()}
+        onAllRoundsDone={vi.fn()}
+        onSpeakPrompt={vi.fn()}
+      />
+    );
+    const listenEl = screen.getByTestId('game-listen');
+    expect(listenEl.querySelector('.target-glyph-badge')).toBeNull();
+    expect(listenEl.querySelectorAll('.prop-bg-svg').length).toBeGreaterThanOrEqual(4);
   });
 
   it('completes an interactive DotsGame round and validates exact dot count & placement', () => {

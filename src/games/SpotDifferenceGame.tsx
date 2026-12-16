@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { LetterPropArt } from '../art/LetterPropArt';
 import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
 import { buildValidatedChoiceQuestion } from '../engine/educationalRules';
 import type { ChildProfile } from '../types/game';
@@ -64,7 +65,7 @@ export const SpotDifferenceGame: React.FC<MiniGameProps & { profile: ChildProfil
                 key={`${flow.roundIdx}-${idx}`}
                 type="button"
                 data-letter-id={tile.letterId}
-                className={`twin-card ${shakeIdx === idx ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
+                className={`twin-card prop-card ${shakeIdx === idx ? 'shake' : ''} ${highlighted ? 'hint-glow' : ''}`}
                 onClick={() => {
                   const ok = flow.submitAnswer(tile.letterId, tile.isTarget);
                   if (!ok) {
@@ -74,7 +75,8 @@ export const SpotDifferenceGame: React.FC<MiniGameProps & { profile: ChildProfil
                 }}
                 aria-label={`بطاقة ${LETTER_BY_ID[tile.letterId]?.nameAr ?? ''} (${tile.glyph || twinGlyph})`}
               >
-                <span className="arabic-glyph" style={{ color: LETTER_BY_ID[tile.letterId]?.color }}>
+                <LetterPropArt variant="gem" color={LETTER_BY_ID[tile.letterId]?.color} size={96} />
+                <span className="arabic-glyph prop-glyph" style={{ color: LETTER_BY_ID[tile.letterId]?.color }}>
                   {tile.glyph}
                 </span>
               </button>

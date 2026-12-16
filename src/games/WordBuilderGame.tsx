@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { LetterPropArt } from '../art/LetterPropArt';
 import { WordIllustration } from '../art/WordIllustrations';
 import { LETTER_BY_ID, shuffleNonAlphabetical } from '../data/letters';
 import { WORD_BY_ID, WORDS } from '../data/words';
@@ -170,10 +171,11 @@ export const WordBuilderGame: React.FC<MiniGameProps & { profile: ChildProfile }
                 type="button"
                 disabled={isConsumed}
                 data-letter-id={lid}
-                className={`word-letter-tile ${isConsumed ? 'used' : ''} ${shakeTile === uid ? 'shake' : ''}`}
+                className={`word-letter-tile prop-card ${isConsumed ? 'used' : ''} ${shakeTile === uid ? 'shake' : ''}`}
                 onClick={() => handleTileTap(lid, uid)}
               >
-                <span className="arabic-glyph" style={{ color: def?.color }}>
+                <LetterPropArt variant="crate" color={def?.color} size={78} />
+                <span className="arabic-glyph prop-glyph" style={{ color: def?.color }}>
                   {def?.char}
                 </span>
               </button>
